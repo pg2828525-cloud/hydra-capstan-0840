@@ -76,15 +76,23 @@
             ctx.fillRect(x, y, TILE, TILE);
             ctx.fillStyle = COLORS.waterMid;
             ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-            ctx.strokeStyle = COLORS.waterCurrent;
-            ctx.lineWidth = 1.5;
-            const wave = Math.sin(t * 2.2 + c * 0.8 + r * 0.5) * 3;
+
+            // Drifting current streaks aligned with active water current direction
+            const cur = state.current || { angle: 0, strength: 1, x: 1, y: 0 };
+            ctx.save();
             ctx.beginPath();
-            ctx.moveTo(x + 8, y + 16 + wave);
-            ctx.lineTo(x + TILE - 8, y + 16 - wave * 0.5);
-            ctx.moveTo(x + 12, y + 32 - wave * 0.6);
-            ctx.lineTo(x + TILE - 12, y + 32 + wave);
+            ctx.rect(x + 2, y + 2, TILE - 4, TILE - 4);
+            ctx.clip();
+            ctx.strokeStyle = COLORS.waterCurrent;
+            ctx.lineWidth = 1.4;
+            const drift = (t * 24 * cur.strength + c * 11 + r * 17) % (TILE + 16);
+            const ox = x + TILE / 2 + (drift - TILE / 2) * cur.x;
+            const oy = y + TILE / 2 + (drift - TILE / 2) * cur.y;
+            ctx.beginPath();
+            ctx.moveTo(ox - cur.x * 7, oy - cur.y * 7);
+            ctx.lineTo(ox + cur.x * 7, oy + cur.y * 7);
             ctx.stroke();
+            ctx.restore();
 
             if (tile === TILES.TURBINE) {
               ctx.save();

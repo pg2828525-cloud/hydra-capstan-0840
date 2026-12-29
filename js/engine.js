@@ -176,6 +176,7 @@
       st.shake = Math.max(0, st.shake - dt * 2.5);
 
       this._updatePlayer(dt);
+      this._updateWaterCurrent(dt);
       this._updateCapstans(dt);
       this._updateBarges(dt);
       this._updateSentries(dt, true);
@@ -329,15 +330,26 @@
       }
     }
 
+    _updateWaterCurrent(dt) {
+      const cur = this.sm.state.current;
+      cur.phase += dt * 0.22;
+      // Shifting delta tide angle and strength
+      cur.angle = Math.sin(cur.phase) * 0.85;
+      cur.strength = 0.75 + 0.55 * (0.5 + 0.5 * Math.sin(cur.phase * 1.7 + 1.1));
+      cur.x = Math.cos(cur.angle) * cur.strength;
+      cur.y = Math.sin(cur.angle) * cur.strength;
+    }
+
     _updateBarges(dt) {
       const st = this.sm.state;
+      const cur = st.current;
       for (const b of st.barges) {
         const cap = st.capstans.find((c) => c.id === b.capstanId);
         b.pulling = Boolean(cap && cap.turned);
 
-        // 1. Water current force
-        let fx = b.currentX || 0;
-        let fy = b.currentY || 0;
+        // 1. Water current force (local base + shifting delta current)
+        let fx = (b.currentX || 0) * cur.strength + cur.x * 16;
+        let fy = (b.currentY || 0) * cur.strength + cur.y * 16;
 
         // 2. Chain pulling force proportional to capstan spool / lock
         b.chainTension = 0;

@@ -32,6 +32,7 @@
       capstans: [],
       gates: [],
       barges: [],
+      current: { angle: 0, strength: 1, x: 1, y: 0, phase: 0 },
       exit: { x: 0, y: 0, open: false },
       particles: [],
       floatingHint: "",
