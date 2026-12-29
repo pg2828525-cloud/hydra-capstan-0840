@@ -99,6 +99,15 @@
 
   // UI buttons
   document.getElementById("btn-play").addEventListener("click", () => engine.startNewGame());
+  document.querySelectorAll(".level-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-level")) || 0;
+      window.HCAudio.unlock();
+      stateManager.state.totalTime = 0;
+      engine.loadLevel(idx);
+      stateManager.setMode(STATES.PLAYING);
+    });
+  });
   document.getElementById("btn-resume").addEventListener("click", () => engine.togglePause());
   document.getElementById("btn-pause-restart").addEventListener("click", () => engine.restartLevel());
   document.getElementById("btn-menu").addEventListener("click", () => stateManager.setMode(STATES.MENU));

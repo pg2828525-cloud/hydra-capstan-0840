@@ -309,6 +309,19 @@ kbd {
   flex-wrap: wrap;
 }
 
+.level-select {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.level-btn {
+  padding: 7px 12px;
+  font-size: 11px;
+}
+
 .primary-btn,
 .secondary-btn {
   padding: 10px 20px;
