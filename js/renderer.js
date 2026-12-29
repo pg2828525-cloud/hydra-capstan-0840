@@ -281,6 +281,15 @@
         ctx.fillStyle = c.turned ? "rgba(63, 196, 180, 0.16)" : "rgba(224, 166, 75, 0.14)";
         ctx.fill();
 
+        // Reel-in spool progress arc
+        if (c.spool > 0 && !c.turned) {
+          ctx.beginPath();
+          ctx.arc(0, 0, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * c.spool);
+          ctx.strokeStyle = "#f4c673";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
         ctx.rotate(c.spin);
 
         // Spokes

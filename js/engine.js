@@ -72,8 +72,10 @@
         x: c.col * TILE,
         y: c.row * TILE,
         turned: false,
+        spool: 0,           // 0..1 chain reel progress
         spin: 0,
-        targetSpin: 0
+        targetSpin: 0,
+        cranking: false
       }));
 
       st.barges = (def.barges || []).map((b) => ({
@@ -248,6 +250,7 @@
       let bestDist = PLAYER.interactRadius;
 
       for (const c of st.capstans) {
+        c.cranking = false;
         c.spin += (c.targetSpin - c.spin) * Math.min(1, dt * 8);
         if (c.turned) continue;
         const d = Math.hypot(c.x - p.x, c.y - p.y);
@@ -257,35 +260,50 @@
         }
       }
 
-      if (nearest && p.interactTimer <= 0) {
-        st.floatingHint = "[E] CRANK CAPSTAN";
-        if (this.input.consume("KeyE") || this.input.consume("Space")) {
-          nearest.turned = true;
-          nearest.targetSpin = Math.PI * 1.5;
-          p.interactTimer = 0.42;
-          p.interactTarget = nearest;
-          st.valvesTurned += 1;
-          st.shake = 0.45;
-          this.audio.playCrank();
+      const holdingCrank = this.input.isDown("KeyE") || this.input.isDown("Space");
 
-          for (let i = 0; i < 6; i++) {
-            this._spawnParticle(nearest.x, nearest.y, "#f4c673", 2.5, 0.4);
+      if (nearest && p.interactTimer <= 0) {
+        const pct = Math.round(nearest.spool * 100);
+        st.floatingHint = pct > 0 ? `[HOLD E] REEL ${pct}%` : "[HOLD E] CRANK CAPSTAN";
+
+        if (holdingCrank || this.input.consume("KeyE") || this.input.consume("Space")) {
+          nearest.cranking = true;
+          nearest.spool = Math.min(1, nearest.spool + dt * 1.15);
+          nearest.targetSpin += dt * 7.5;
+          p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+
+          if (Math.random() < 0.25) {
+            this._spawnParticle(nearest.x, nearest.y, "#f4c673", 2, 0.28);
           }
 
-          for (const gid of nearest.gateIds) {
-            const gate = st.gates.find((g) => g.id === gid);
-            if (gate) {
-              gate.open = true;
-              for (let i = 0; i < 10; i++) {
-                this._spawnParticle(gate.cx, gate.cy, "#3fc4b4", 3 + Math.random() * 2, 0.65);
+          if (nearest.spool >= 1) {
+            nearest.turned = true;
+            nearest.cranking = false;
+            p.interactTimer = 0.22;
+            p.interactTarget = nearest;
+            st.valvesTurned += 1;
+            st.shake = 0.45;
+            this.audio.playCrank();
+
+            for (let i = 0; i < 8; i++) {
+              this._spawnParticle(nearest.x, nearest.y, "#3fc4b4", 2.5, 0.45);
+            }
+
+            for (const gid of nearest.gateIds) {
+              const gate = st.gates.find((g) => g.id === gid);
+              if (gate) {
+                gate.open = true;
+                for (let i = 0; i < 10; i++) {
+                  this._spawnParticle(gate.cx, gate.cy, "#3fc4b4", 3 + Math.random() * 2, 0.65);
+                }
               }
             }
-          }
 
-          if (st.valvesTurned >= st.totalValves) {
-            st.exit.open = true;
+            if (st.valvesTurned >= st.totalValves) {
+              st.exit.open = true;
+            }
+            st.floatingHint = "";
           }
-          st.floatingHint = "";
         }
       } else {
         st.floatingHint = "";
@@ -302,17 +320,19 @@
         let fx = b.currentX || 0;
         let fy = b.currentY || 0;
 
-        // 2. Chain pulling force when linked capstan is cranked
+        // 2. Chain pulling force proportional to capstan spool / lock
         b.chainTension = 0;
-        if (b.pulling) {
+        if (cap && (cap.spool > 0 || cap.turned)) {
+          const pullStrength = cap.turned ? 1 : cap.spool;
           const dx = b.targetX - b.x;
           const dy = b.targetY - b.y;
           const dist = Math.hypot(dx, dy);
           if (dist > 3) {
-            const k = 2.6; // chain tension stiffness
+            const k = 2.8 * pullStrength; // chain tension stiffness
             fx += dx * k;
             fy += dy * k;
-            b.chainTension = Math.min(1, dist / 140);
+            b.chainTension = Math.min(1, (dist / 140) * pullStrength);
+            b.pulling = true;
           }
         }
 
