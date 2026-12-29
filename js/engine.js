@@ -376,20 +376,20 @@
         b.vx *= drag;
         b.vy *= drag;
 
-        // 4. Integrate with wall / gate collisions & soft bounce
+        // 4. Integrate with wall / gate collisions & hard canal boundaries
         const r = Math.min(b.w, b.h) * 0.45;
         const nx = b.x + b.vx * dt;
         if (this._bargeCollides(nx, b.y, r)) {
           b.vx *= -0.35;
         } else {
-          b.x = nx;
+          b.x = Math.max(TILE + r, Math.min((COLS - 1) * TILE - r, nx));
         }
 
         const ny = b.y + b.vy * dt;
         if (this._bargeCollides(b.x, ny, r)) {
           b.vy *= -0.35;
         } else {
-          b.y = ny;
+          b.y = Math.max(TILE + r, Math.min((ROWS - 1) * TILE - r, ny));
         }
 
         // 5. Angled bumper wall rebounds (indirect redirection)
@@ -429,6 +429,56 @@
           const targetAngle = Math.atan2(b.vy, b.vx);
           const diff = this._normalizeAngle(targetAngle - b.angle);
           b.angle += diff * Math.min(1, dt * 3.5);
+        }
+      }
+
+      // 6. Barge-vs-Barge collision resolution (prevent overlap & exchange momentum)
+      const list = st.barges;
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i];
+          const b = list[j];
+          const ra = Math.min(a.w, a.h) * 0.45;
+          const rb = Math.min(b.w, b.h) * 0.45;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = ra + rb;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = (minDist - dist) * 0.5;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const vn = rvx * nx + rvy * ny;
+            if (vn < 0) {
+              const restitution = 0.55;
+              const jImp = (-(1 + restitution) * vn) / (1 / (a.mass || 2.8) + 1 / (b.mass || 2.8));
+              a.vx -= (jImp * nx) / (a.mass || 2.8);
+              a.vy -= (jImp * ny) / (a.mass || 2.8);
+              b.vx += (jImp * nx) / (b.mass || 2.8);
+              b.vy += (jImp * ny) / (b.mass || 2.8);
+            }
+          }
+        }
+      }
+
+      // 7. Player-vs-Barge separation so player never passes through barge hulls
+      const p = st.player;
+      for (const b of list) {
+        const rb = Math.min(b.w, b.h) * 0.45;
+        const dx = p.x - b.x;
+        const dy = p.y - b.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = PLAYER.radius + rb;
+        if (dist < minDist && dist > 0.001) {
+          p.x = b.x + (dx / dist) * minDist;
+          p.y = b.y + (dy / dist) * minDist;
         }
       }
     }
