@@ -73,6 +73,9 @@
         y: c.row * TILE,
         turned: false,
         spool: 0,           // 0..1 chain reel progress
+        lockedNotch: 0,     // ratchet tooth lock (0..totalNotches)
+        totalNotches: 6,
+        lockFlash: 0,
         spin: 0,
         targetSpin: 0,
         cranking: false
@@ -251,7 +254,12 @@
 
       for (const c of st.capstans) {
         c.cranking = false;
-        c.spin += (c.targetSpin - c.spin) * Math.min(1, dt * 8);
+        c.lockFlash = Math.max(0, c.lockFlash - dt * 4);
+        // Prevent backward slip below locked ratchet notch
+        const minLockedSpool = c.lockedNotch / c.totalNotches;
+        if (c.spool < minLockedSpool) c.spool = minLockedSpool;
+
+        c.spin += (c.targetSpin - c.spin) * Math.min(1, dt * 10);
         if (c.turned) continue;
         const d = Math.hypot(c.x - p.x, c.y - p.y);
         if (d < bestDist) {
@@ -264,16 +272,27 @@
 
       if (nearest && p.interactTimer <= 0) {
         const pct = Math.round(nearest.spool * 100);
-        st.floatingHint = pct > 0 ? `[HOLD E] REEL ${pct}%` : "[HOLD E] CRANK CAPSTAN";
+        st.floatingHint =
+          nearest.lockedNotch > 0
+            ? `[HOLD E] RATCHET ${nearest.lockedNotch}/${nearest.totalNotches} (${pct}%)`
+            : "[HOLD E] CRANK CAPSTAN";
 
         if (holdingCrank || this.input.consume("KeyE") || this.input.consume("Space")) {
           nearest.cranking = true;
           nearest.spool = Math.min(1, nearest.spool + dt * 1.15);
-          nearest.targetSpin += dt * 7.5;
           p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
 
-          if (Math.random() < 0.25) {
-            this._spawnParticle(nearest.x, nearest.y, "#f4c673", 2, 0.28);
+          // Advance in controlled ratchet increments & lock each tooth
+          const nextNotch = Math.floor(nearest.spool * nearest.totalNotches);
+          if (nextNotch > nearest.lockedNotch) {
+            nearest.lockedNotch = nextNotch;
+            nearest.targetSpin = (nearest.lockedNotch / nearest.totalNotches) * Math.PI * 2;
+            nearest.lockFlash = 1;
+            st.shake = Math.max(st.shake, 0.14);
+            this.audio.playRatchetClick(nearest.lockedNotch);
+            for (let i = 0; i < 4; i++) {
+              this._spawnParticle(nearest.x, nearest.y, "#f4c673", 2, 0.25);
+            }
           }
 
           if (nearest.spool >= 1) {

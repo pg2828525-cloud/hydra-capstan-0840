@@ -46,6 +46,11 @@
       setTimeout(() => this.tone(240, 0.16, "sawtooth", 0.05, 140), 70);
     }
 
+    playRatchetClick(notchIndex = 0) {
+      const pitch = 290 + notchIndex * 28;
+      this.tone(pitch, 0.045, "square", 0.045, pitch * 0.72);
+    }
+
     playStep(sneak) {
       this.tone(sneak ? 90 : 120, 0.04, "sine", sneak ? 0.015 : 0.028, 55);
     }

@@ -285,10 +285,30 @@
         if (c.spool > 0 && !c.turned) {
           ctx.beginPath();
           ctx.arc(0, 0, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * c.spool);
-          ctx.strokeStyle = "#f4c673";
+          ctx.strokeStyle = c.lockFlash > 0.2 ? "#ffffff" : "#f4c673";
           ctx.lineWidth = 3;
           ctx.stroke();
         }
+
+        // Ratchet tooth markers (controlled lock increments)
+        const total = c.totalNotches || 6;
+        for (let i = 0; i < total; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI * 2) / total;
+          const locked = i < (c.lockedNotch || 0) || c.turned;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 22, Math.sin(a) * 22, locked ? 2.6 : 1.7, 0, Math.PI * 2);
+          ctx.fillStyle = locked ? (c.turned ? "#3fc4b4" : "#f4c673") : "rgba(180,200,220,0.35)";
+          ctx.fill();
+        }
+
+        // Fixed ratchet pawl indicator at 12 o'clock
+        ctx.fillStyle = c.lockFlash > 0.2 ? "#3fc4b4" : "#d9895b";
+        ctx.beginPath();
+        ctx.moveTo(0, -17);
+        ctx.lineTo(-3.5, -24);
+        ctx.lineTo(3.5, -24);
+        ctx.closePath();
+        ctx.fill();
 
         ctx.rotate(c.spin);
 
