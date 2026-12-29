@@ -66,6 +66,21 @@
       gates: [
         { id: "g1", col: 11, row: 10, w: 1, h: 1, open: false }
       ],
+      barges: [
+        {
+          id: "b1",
+          col: 7.5,
+          row: 9.5,
+          w: 36,
+          h: 22,
+          mass: 2.8,
+          currentX: 22,
+          currentY: 0,
+          capstanId: "v1",
+          targetCol: 10.2,
+          targetRow: 9.5
+        }
+      ],
       sentries: [
         {
           col: 7.5,
@@ -125,6 +140,34 @@
       gates: [
         { id: "g1", col: 11, row: 6, w: 1, h: 1, open: false },
         { id: "g2", col: 14, row: 4, w: 1, h: 1, open: false }
+      ],
+      barges: [
+        {
+          id: "b1",
+          col: 9.5,
+          row: 1.5,
+          w: 38,
+          h: 22,
+          mass: 3.0,
+          currentX: -18,
+          currentY: 6,
+          capstanId: "v1",
+          targetCol: 11.4,
+          targetRow: 1.5
+        },
+        {
+          id: "b2",
+          col: 4.5,
+          row: 7.5,
+          w: 34,
+          h: 20,
+          mass: 2.6,
+          currentX: 0,
+          currentY: 16,
+          capstanId: "v2",
+          targetCol: 7.4,
+          targetRow: 7.5
+        }
       ],
       sentries: [
         {
@@ -198,6 +241,21 @@
         { id: "g1", col: 5, row: 10, w: 1, h: 1, open: false },
         { id: "g2", col: 10, row: 5, w: 1, h: 1, open: false },
         { id: "g3", col: 14, row: 4, w: 1, h: 1, open: false }
+      ],
+      barges: [
+        {
+          id: "b1",
+          col: 3.5,
+          row: 6.5,
+          w: 34,
+          h: 22,
+          mass: 3.2,
+          currentX: 0,
+          currentY: 18,
+          capstanId: "v1",
+          targetCol: 3.5,
+          targetRow: 8.4
+        }
       ],
       sentries: [
         {

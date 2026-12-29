@@ -31,6 +31,7 @@
       sentries: [],
       capstans: [],
       gates: [],
+      barges: [],
       exit: { x: 0, y: 0, open: false },
       particles: [],
       floatingHint: "",

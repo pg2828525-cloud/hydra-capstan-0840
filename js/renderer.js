@@ -29,6 +29,7 @@
 
       this._drawFloorAndTiles(ctx, state, timeSec);
       this._drawConduits(ctx, state);
+      this._drawBarges(ctx, state, timeSec);
       this._drawExit(ctx, state, timeSec);
       this._drawGates(ctx, state);
       this._drawCapstans(ctx, state, timeSec);
@@ -174,6 +175,60 @@
         }
       }
       ctx.restore();
+    }
+
+    _drawBarges(ctx, state, t) {
+      for (const b of state.barges || []) {
+        const cap = state.capstans.find((c) => c.id === b.capstanId);
+
+        // Anchor / pulling chain
+        if (cap) {
+          ctx.save();
+          ctx.strokeStyle = b.pulling ? "#d69e42" : "rgba(140, 155, 168, 0.45)";
+          ctx.lineWidth = b.pulling ? 2.5 : 1.5;
+          ctx.setLineDash(b.pulling ? [6, 3] : [4, 6]);
+          ctx.beginPath();
+          ctx.moveTo(cap.x, cap.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Barge hull
+        ctx.save();
+        const bob = Math.sin(t * 2.1 + b.x * 0.03) * 1.1;
+        ctx.translate(b.x, b.y + bob);
+        ctx.rotate(b.angle);
+
+        const hw = b.w / 2;
+        const hh = b.h / 2;
+
+        // Water wake ripple
+        ctx.strokeStyle = "rgba(176, 232, 238, 0.25)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-hw - 3, -hh - 3, b.w + 6, b.h + 6, 6);
+        ctx.stroke();
+
+        // Outer iron hull
+        ctx.fillStyle = "#262d33";
+        ctx.strokeStyle = "#5d6a75";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hh, b.w, b.h, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Timber cargo deck
+        ctx.fillStyle = "#4d3c2b";
+        ctx.fillRect(-hw + 4, -hh + 3, b.w - 8, b.h - 6);
+
+        // Brass bow bumper
+        ctx.fillStyle = b.pulling ? "#3fc4b4" : "#c9923c";
+        ctx.fillRect(hw - 4, -hh + 4, 3, b.h - 8);
+
+        ctx.restore();
+      }
     }
 
     _drawGates(ctx, state) {

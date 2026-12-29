@@ -76,6 +76,19 @@
         targetSpin: 0
       }));
 
+      st.barges = (def.barges || []).map((b) => ({
+        ...b,
+        x: b.col * TILE,
+        y: b.row * TILE,
+        targetX: b.targetCol * TILE,
+        targetY: b.targetRow * TILE,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        pulling: false,
+        chainTension: 0
+      }));
+
       st.sentries = def.sentries.map((s) => ({
         ...s,
         x: s.col * TILE,
@@ -159,6 +172,7 @@
 
       this._updatePlayer(dt);
       this._updateCapstans(dt);
+      this._updateBarges(dt);
       this._updateSentries(dt, true);
       this._updateParticles(dt);
       this._checkExit();
@@ -276,6 +290,77 @@
       } else {
         st.floatingHint = "";
       }
+    }
+
+    _updateBarges(dt) {
+      const st = this.sm.state;
+      for (const b of st.barges) {
+        const cap = st.capstans.find((c) => c.id === b.capstanId);
+        b.pulling = Boolean(cap && cap.turned);
+
+        // 1. Water current force
+        let fx = b.currentX || 0;
+        let fy = b.currentY || 0;
+
+        // 2. Chain pulling force when linked capstan is cranked
+        b.chainTension = 0;
+        if (b.pulling) {
+          const dx = b.targetX - b.x;
+          const dy = b.targetY - b.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 3) {
+            const k = 2.6; // chain tension stiffness
+            fx += dx * k;
+            fy += dy * k;
+            b.chainTension = Math.min(1, dist / 140);
+          }
+        }
+
+        // 3. Inertia (F = ma) & water drag
+        const invMass = 1 / (b.mass || 2.8);
+        b.vx += fx * invMass * dt;
+        b.vy += fy * invMass * dt;
+
+        const drag = Math.exp(-2.1 * dt);
+        b.vx *= drag;
+        b.vy *= drag;
+
+        // 4. Integrate with wall / gate collisions & soft bounce
+        const r = Math.min(b.w, b.h) * 0.45;
+        const nx = b.x + b.vx * dt;
+        if (this._bargeCollides(nx, b.y, r)) {
+          b.vx *= -0.35;
+        } else {
+          b.x = nx;
+        }
+
+        const ny = b.y + b.vy * dt;
+        if (this._bargeCollides(b.x, ny, r)) {
+          b.vy *= -0.35;
+        } else {
+          b.y = ny;
+        }
+
+        const spd = Math.hypot(b.vx, b.vy);
+        if (spd > 1.2) {
+          const targetAngle = Math.atan2(b.vy, b.vx);
+          const diff = this._normalizeAngle(targetAngle - b.angle);
+          b.angle += diff * Math.min(1, dt * 3.5);
+        }
+      }
+    }
+
+    _bargeCollides(x, y, r) {
+      const minC = Math.floor((x - r) / TILE);
+      const maxC = Math.floor((x + r) / TILE);
+      const minR = Math.floor((y - r) / TILE);
+      const maxR = Math.floor((y + r) / TILE);
+      for (let row = minR; row <= maxR; row++) {
+        for (let col = minC; col <= maxC; col++) {
+          if (this._isSolidAt(col, row, false)) return true;
+        }
+      }
+      return false;
     }
 
     _updateSentries(dt, checkSight) {
