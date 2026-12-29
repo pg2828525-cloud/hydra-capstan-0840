@@ -34,20 +34,20 @@
 
   const LEVELS = [
     {
-      name: "01 — BALLAST LOCK",
-      hint: "Cross the braided canal catwalks, crank the brass capstan [E], and unseal the floodgate.",
+      name: "01 — TUTORIAL LOCK",
+      hint: "TUTORIAL: Hold [E] at the brass capstan to tension the chain, rebound the barge off the angled bumpers, and open the gate!",
       grid: parseGrid([
         "####################",
-        "#...~..+...#...~~..#",
-        "#...=..C...#...~~..#",
-        "#...~..+...#...==..#",
+        "#...+..+...#...++..#",
+        "#...+..+...#...++..#",
+        "#...+..+...#...++..#",
         "#...+..+...#...++..#",
         "#...####...#...#####",
-        "#...~T.+...#...~~..#",
-        "#...=..+...#..C~~..#",
-        "#...+..~~==~~..==..#",
-        "#..C+..~~..~~..++..#",
-        "#...+..~~..~~......#",
+        "#...++++...#...++..#",
+        "#...++++...#...++..#",
+        "#..++++~~==~~..++..#",
+        "#..+...~~..~~..++..#",
+        "#..+...~~..~~......#",
         "####################"
       ]),
       lanterns: [
@@ -58,10 +58,10 @@
         { col: 17.5, row: 2.2 },
         { col: 13.5, row: 9.5 }
       ],
-      spawn: { col: 1.5, row: 1.5 },
+      spawn: { col: 1.5, row: 8.5 },
       exit: { col: 17.5, row: 2.5 },
       capstans: [
-        { id: "v1", col: 2.5, row: 9.5, gateIds: ["g1"], turned: false }
+        { id: "v1", col: 3.5, row: 9.5, gateIds: ["g1"], turned: false }
       ],
       gates: [
         { id: "g1", col: 11, row: 10, w: 1, h: 1, open: false }
@@ -73,8 +73,8 @@
           row: 9.5,
           w: 36,
           h: 22,
-          mass: 2.8,
-          currentX: 22,
+          mass: 2.6,
+          currentX: 8,
           currentY: 0,
           capstanId: "v1",
           targetCol: 10.2,
@@ -82,30 +82,19 @@
         }
       ],
       bumpers: [
-        { x1: 10.0, y1: 8.2, x2: 10.9, y2: 9.1 },
+        { x1: 9.9, y1: 8.2, x2: 10.8, y2: 9.1 },
         { x1: 6.2, y1: 10.6, x2: 7.1, y2: 9.7 }
       ],
       sentries: [
         {
-          col: 7.5,
-          row: 5.5,
-          range: 205,
-          fov: 0.92,
-          angle: Math.PI,
-          sweepMin: Math.PI * 0.48,
-          sweepMax: Math.PI * 1.42,
-          speed: 0.85,
-          dir: 1
-        },
-        {
           col: 15.5,
-          row: 7.5,
-          range: 195,
-          fov: 0.88,
+          row: 6.5,
+          range: 165,
+          fov: 0.78,
           angle: -Math.PI / 2,
-          sweepMin: -Math.PI * 0.9,
-          sweepMax: -Math.PI * 0.12,
-          speed: 0.98,
+          sweepMin: -Math.PI * 0.82,
+          sweepMax: -Math.PI * 0.18,
+          speed: 0.65,
           dir: 1
         }
       ]
