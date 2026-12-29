@@ -1,0 +1,323 @@
+:root {
+  --bg: #080d12;
+  --panel: #101922;
+  --panel-border: #243647;
+  --text: #dce7f0;
+  --muted: #7f97ab;
+  --accent: #e0a64b;
+  --accent-bright: #f4c673;
+  --teal: #3fc4b4;
+  --danger: #e25353;
+  --success: #4cc98d;
+  --shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: radial-gradient(circle at 20% 0%, #132230 0%, var(--bg) 55%);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+}
+
+#app {
+  width: min(1000px, 98vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+  background: rgba(16, 25, 34, 0.9);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-emblem {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background:
+    radial-gradient(circle, var(--accent) 0 4px, transparent 5px),
+    conic-gradient(from 0deg, var(--accent) 0 18deg, transparent 18deg 60deg, var(--accent) 60deg 78deg, transparent 78deg 120deg, var(--accent) 120deg 138deg, transparent 138deg 180deg, var(--accent) 180deg 198deg, transparent 198deg 240deg, var(--accent) 240deg 258deg, transparent 258deg 300deg, var(--accent) 300deg 318deg, transparent 318deg 360deg);
+  box-shadow: 0 0 14px rgba(224, 166, 75, 0.3);
+}
+
+.brand h1 {
+  font-size: 16px;
+  letter-spacing: 0.14em;
+  color: var(--accent-bright);
+  line-height: 1.1;
+}
+
+.subtitle {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.hud-label {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.hud-value {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.alert-bar {
+  width: 78px;
+  height: 8px;
+  border-radius: 4px;
+  background: #1b2836;
+  border: 1px solid #2c4156;
+  overflow: hidden;
+}
+
+.alert-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--teal), var(--accent), var(--danger));
+  transition: width 80ms linear;
+}
+
+.icon-btn {
+  background: #172432;
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--accent);
+  background: #1e3042;
+}
+
+.stage-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--shadow);
+  background: #0a1118;
+  aspect-ratio: 960 / 576;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 11, 16, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  transition: opacity 160ms ease;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.panel {
+  max-width: 480px;
+  width: 100%;
+  background: linear-gradient(180deg, #13202c 0%, #0d161f 100%);
+  border: 1px solid #2d4459;
+  border-radius: 12px;
+  padding: 28px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.panel.compact {
+  max-width: 380px;
+  padding: 24px;
+}
+
+.panel.danger {
+  border-color: rgba(226, 83, 83, 0.6);
+}
+
+.panel.success {
+  border-color: rgba(76, 201, 141, 0.6);
+}
+
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  border: 1px solid rgba(224, 166, 75, 0.45);
+  background: rgba(224, 166, 75, 0.1);
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.badge.danger {
+  color: var(--danger);
+  border-color: rgba(226, 83, 83, 0.5);
+  background: rgba(226, 83, 83, 0.12);
+}
+
+.badge.success {
+  color: var(--success);
+  border-color: rgba(76, 201, 141, 0.5);
+  background: rgba(76, 201, 141, 0.12);
+}
+
+.panel h2 {
+  font-size: 26px;
+  letter-spacing: 0.1em;
+  margin-bottom: 10px;
+  color: #f3f7fa;
+}
+
+.lead {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+.lead strong {
+  color: var(--accent-bright);
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 12px;
+  background: rgba(8, 13, 18, 0.55);
+  border: 1px solid #203142;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #c2d2df;
+  text-align: left;
+}
+
+kbd {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #1b2c3d;
+  border: 1px solid #354f68;
+  color: var(--accent-bright);
+}
+
+.btn-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.primary-btn,
+.secondary-btn {
+  padding: 10px 20px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 90ms ease, filter 140ms ease;
+}
+
+.primary-btn {
+  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+  color: #161108;
+}
+
+.secondary-btn {
+  background: #192837;
+  border-color: #2f465d;
+  color: var(--text);
+}
+
+.primary-btn:hover,
+.secondary-btn:hover {
+  filter: brightness(1.08);
+}
+
+.primary-btn:active,
+.secondary-btn:active {
+  transform: translateY(1px);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.state-pill {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  color: var(--teal);
+  background: rgba(63, 196, 180, 0.1);
+  border: 1px solid rgba(63, 196, 180, 0.3);
+  padding: 2px 8px;
+  border-radius: 999px;
+}

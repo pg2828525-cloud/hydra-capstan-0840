@@ -1,0 +1,98 @@
+(function () {
+  "use strict";
+
+  const { STATES } = window.HCConfig;
+  const { LEVELS } = window.HCLevels;
+
+  const canvas = document.getElementById("game-canvas");
+  const hudLevel = document.getElementById("hud-level");
+  const hudValves = document.getElementById("hud-valves");
+  const hudAlert = document.getElementById("hud-alert");
+  const hudTime = document.getElementById("hud-time");
+  const statusHint = document.getElementById("status-hint");
+  const statePill = document.getElementById("state-pill");
+
+  const overlays = {
+    [STATES.MENU]: document.getElementById("overlay-menu"),
+    [STATES.PAUSED]: document.getElementById("overlay-pause"),
+    [STATES.CAUGHT]: document.getElementById("overlay-caught"),
+    [STATES.LEVEL_COMPLETE]: document.getElementById("overlay-complete"),
+    [STATES.VICTORY]: document.getElementById("overlay-victory")
+  };
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function updateHud(st) {
+    hudLevel.textContent = `${String(st.levelIndex + 1).padStart(2, "0")} / ${String(LEVELS.length).padStart(2, "0")}`;
+    hudValves.textContent = `${st.valvesTurned} / ${st.totalValves}`;
+    hudAlert.style.width = `${Math.round(st.alert * 100)}%`;
+    hudTime.textContent = formatTime(st.levelTime);
+    if (st.mode === STATES.PLAYING && st.level) {
+      statusHint.textContent = st.level.hint;
+    }
+  }
+
+  function syncOverlays(mode, _prev, st) {
+    Object.entries(overlays).forEach(([key, el]) => {
+      if (!el) return;
+      el.classList.toggle("hidden", key !== mode);
+    });
+    statePill.textContent = `STATE: ${mode}`;
+
+    if (mode === STATES.LEVEL_COMPLETE) {
+      document.getElementById("complete-title").textContent = `SECTOR 0${st.levelIndex + 1} CLEARED`;
+      document.getElementById("complete-stats").textContent =
+        `Sector Time: ${formatTime(st.levelTime)} • Total: ${formatTime(st.totalTime)}`;
+    } else if (mode === STATES.VICTORY) {
+      document.getElementById("victory-stats").textContent =
+        `All ${LEVELS.length} sectors infiltrated in ${formatTime(st.totalTime)}.`;
+    } else if (mode === STATES.MENU) {
+      statusHint.innerHTML = "Press <strong>ENTER SECTOR 01</strong> to begin.";
+    }
+  }
+
+  const stateManager = new window.HCStateManager();
+  stateManager.onChange(syncOverlays);
+
+  const renderer = new window.HCRenderer(canvas);
+  const input = window.HCInput;
+  input.attach();
+
+  const engine = new window.HCGameEngine({
+    stateManager,
+    renderer,
+    input,
+    audio: window.HCAudio,
+    onHudUpdate: updateHud
+  });
+
+  // UI buttons
+  document.getElementById("btn-play").addEventListener("click", () => engine.startNewGame());
+  document.getElementById("btn-resume").addEventListener("click", () => engine.togglePause());
+  document.getElementById("btn-pause-restart").addEventListener("click", () => engine.restartLevel());
+  document.getElementById("btn-menu").addEventListener("click", () => stateManager.setMode(STATES.MENU));
+  document.getElementById("btn-retry").addEventListener("click", () => engine.restartLevel());
+  document.getElementById("btn-caught-menu").addEventListener("click", () => stateManager.setMode(STATES.MENU));
+  document.getElementById("btn-next").addEventListener("click", () => engine.nextLevel());
+  document.getElementById("btn-complete-replay").addEventListener("click", () => engine.restartLevel());
+  document.getElementById("btn-play-again").addEventListener("click", () => engine.startNewGame());
+  document.getElementById("btn-victory-menu").addEventListener("click", () => stateManager.setMode(STATES.MENU));
+
+  document.getElementById("btn-pause").addEventListener("click", () => engine.togglePause());
+  document.getElementById("btn-restart").addEventListener("click", () => engine.restartLevel());
+  const btnMute = document.getElementById("btn-mute");
+  btnMute.addEventListener("click", () => {
+    const muted = window.HCAudio.toggleMute();
+    btnMute.textContent = muted ? "🔇" : "🔊";
+  });
+
+  window.addEventListener("resize", () => renderer.resize());
+
+  syncOverlays(STATES.MENU, null, stateManager.state);
+  engine.startLoop();
+})();

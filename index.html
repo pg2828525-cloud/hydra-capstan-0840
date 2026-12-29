@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hydra Capstan — Phase 1</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-emblem" aria-hidden="true"></span>
+        <div>
+          <h1>HYDRA CAPSTAN</h1>
+          <span class="subtitle">PHASE-1 STEALTH FOUNDATION</span>
+        </div>
+      </div>
+      <div class="hud" id="hud">
+        <div class="hud-item">
+          <span class="hud-label">SECTOR</span>
+          <span class="hud-value" id="hud-level">01 / 03</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">VALVES</span>
+          <span class="hud-value" id="hud-valves">0 / 1</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">ALERT</span>
+          <div class="alert-bar" aria-label="Alert level">
+            <div class="alert-fill" id="hud-alert"></div>
+          </div>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">TIME</span>
+          <span class="hud-value" id="hud-time">00:00</span>
+        </div>
+        <button class="icon-btn" id="btn-mute" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+        <button class="icon-btn" id="btn-pause" title="Pause (P)" aria-label="Pause">⏸</button>
+        <button class="icon-btn" id="btn-restart" title="Restart Sector (R)" aria-label="Restart Sector">↻</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="960" height="576"></canvas>
+
+      <!-- Menu Overlay -->
+      <section class="overlay" id="overlay-menu">
+        <div class="panel">
+          <div class="badge">PHASE 1 PROTOTYPE</div>
+          <h2>HYDRA CAPSTAN</h2>
+          <p class="lead">
+            Infiltrate the flooded ballast works. Stay out of the Hydra sentries' sightlines,
+            crank linked <strong>capstan valves</strong> to unseal sluice gates, and reach the extraction hatch.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Move</div>
+            <div><kbd>SHIFT</kbd> Sneak (quiet)</div>
+            <div><kbd>E</kbd> / <kbd>SPACE</kbd> Crank Capstan</div>
+            <div><kbd>P</kbd> Pause &nbsp; <kbd>R</kbd> Reset</div>
+          </div>
+          <button class="primary-btn" id="btn-play">ENTER SECTOR 01</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="overlay-pause">
+        <div class="panel compact">
+          <div class="badge">PAUSED</div>
+          <h2>SYSTEM HOLD</h2>
+          <div class="btn-row">
+            <button class="primary-btn" id="btn-resume">RESUME</button>
+            <button class="secondary-btn" id="btn-pause-restart">RESTART</button>
+            <button class="secondary-btn" id="btn-menu">TITLE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Caught Overlay -->
+      <section class="overlay hidden" id="overlay-caught">
+        <div class="panel compact danger">
+          <div class="badge danger">DETECTED</div>
+          <h2>SPOTTED BY HYDRA</h2>
+          <p class="lead">The turret locked onto your silhouette.</p>
+          <div class="btn-row">
+            <button class="primary-btn" id="btn-retry">RETRY SECTOR</button>
+            <button class="secondary-btn" id="btn-caught-menu">TITLE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section class="overlay hidden" id="overlay-complete">
+        <div class="panel compact success">
+          <div class="badge success">EXTRACTED</div>
+          <h2 id="complete-title">SECTOR 01 CLEARED</h2>
+          <p class="lead" id="complete-stats">Time: 00:00</p>
+          <div class="btn-row">
+            <button class="primary-btn" id="btn-next">NEXT SECTOR</button>
+            <button class="secondary-btn" id="btn-complete-replay">REPLAY</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section class="overlay hidden" id="overlay-victory">
+        <div class="panel compact success">
+          <div class="badge success">MISSION COMPLETE</div>
+          <h2>HYDRA CONTAINED</h2>
+          <p class="lead" id="victory-stats">All 3 sectors infiltrated.</p>
+          <div class="btn-row">
+            <button class="primary-btn" id="btn-play-again">PLAY AGAIN</button>
+            <button class="secondary-btn" id="btn-victory-menu">TITLE</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span id="status-hint">Press <strong>ENTER SECTOR 01</strong> to begin.</span>
+      <span class="state-pill" id="state-pill">STATE: MENU</span>
+    </footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

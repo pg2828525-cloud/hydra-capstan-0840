@@ -1,0 +1,384 @@
+(function (global) {
+  "use strict";
+
+  const { TILE, COLS, ROWS, STATES, TILES, PLAYER, STEALTH } = global.HCConfig;
+  const { LEVELS, cellCenter } = global.HCLevels;
+
+  class GameEngine {
+    constructor({ stateManager, renderer, input, audio, onHudUpdate }) {
+      this.sm = stateManager;
+      this.renderer = renderer;
+      this.input = input;
+      this.audio = audio;
+      this.onHudUpdate = onHudUpdate || (() => {});
+
+      this.rafId = null;
+      this.lastTime = 0;
+      this.elapsed = 0;
+
+      this.loadLevel(0);
+    }
+
+    startLoop() {
+      if (this.rafId !== null) return;
+      this.lastTime = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, Math.max(0, (now - this.lastTime) / 1000));
+        this.lastTime = now;
+        this.elapsed += dt;
+
+        this.update(dt);
+        this.renderer.render(this.sm.state, this.elapsed, this.castRay.bind(this));
+        this.input.endFrame();
+
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+
+    loadLevel(index) {
+      const def = LEVELS[index];
+      const st = this.sm.state;
+      st.levelIndex = index;
+      st.level = def;
+      this.sm.resetTimersForLevel();
+
+      const spawn = cellCenter(def.spawn.col - 0.5, def.spawn.row - 0.5);
+      st.player = {
+        x: def.spawn.col * TILE,
+        y: def.spawn.row * TILE,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        sneaking: false,
+        moving: false,
+        stepTimer: 0
+      };
+      void spawn;
+
+      st.gates = def.gates.map((g) => ({
+        ...g,
+        open: false,
+        cx: g.col * TILE + TILE / 2,
+        cy: g.row * TILE + TILE / 2
+      }));
+
+      st.capstans = def.capstans.map((c) => ({
+        ...c,
+        x: c.col * TILE,
+        y: c.row * TILE,
+        turned: false,
+        spin: 0,
+        targetSpin: 0
+      }));
+
+      st.sentries = def.sentries.map((s) => ({
+        ...s,
+        x: s.col * TILE,
+        y: s.row * TILE,
+        seeing: false
+      }));
+
+      st.exit = {
+        x: def.exit.col * TILE,
+        y: def.exit.row * TILE,
+        open: false
+      };
+
+      st.valvesTurned = 0;
+      st.totalValves = st.capstans.length;
+      st.particles = [];
+      st.floatingHint = "";
+
+      this.onHudUpdate(st);
+    }
+
+    startNewGame() {
+      this.audio.unlock();
+      this.sm.state.totalTime = 0;
+      this.loadLevel(0);
+      this.sm.setMode(STATES.PLAYING);
+    }
+
+    restartLevel() {
+      this.audio.unlock();
+      this.loadLevel(this.sm.state.levelIndex);
+      this.sm.setMode(STATES.PLAYING);
+    }
+
+    nextLevel() {
+      this.audio.unlock();
+      const next = this.sm.state.levelIndex + 1;
+      if (next < LEVELS.length) {
+        this.loadLevel(next);
+        this.sm.setMode(STATES.PLAYING);
+      } else {
+        this.sm.setMode(STATES.VICTORY);
+      }
+    }
+
+    togglePause() {
+      if (this.sm.is(STATES.PLAYING)) {
+        this.sm.setMode(STATES.PAUSED);
+      } else if (this.sm.is(STATES.PAUSED)) {
+        this.sm.setMode(STATES.PLAYING);
+      }
+    }
+
+    update(dt) {
+      const st = this.sm.state;
+
+      // Global shortcuts
+      if (this.input.consume("KeyM")) {
+        this.audio.toggleMute();
+      }
+      if (this.input.consume("KeyP") || this.input.consume("Escape")) {
+        this.togglePause();
+      }
+      if (this.input.consume("KeyR")) {
+        if (st.mode === STATES.PLAYING || st.mode === STATES.CAUGHT || st.mode === STATES.PAUSED) {
+          this.restartLevel();
+          return;
+        }
+      }
+
+      if (st.mode !== STATES.PLAYING) {
+        // Gentle idle sentry animation on menu/background
+        this._updateSentries(dt, false);
+        this._updateParticles(dt);
+        return;
+      }
+
+      st.levelTime += dt;
+      st.totalTime += dt;
+      st.shake = Math.max(0, st.shake - dt * 2.5);
+
+      this._updatePlayer(dt);
+      this._updateCapstans(dt);
+      this._updateSentries(dt, true);
+      this._updateParticles(dt);
+      this._checkExit();
+
+      this.onHudUpdate(st);
+    }
+
+    _updatePlayer(dt) {
+      const st = this.sm.state;
+      const p = st.player;
+      const move = this.input.getMoveVector();
+      p.sneaking = this.input.isSneaking();
+      const speed = p.sneaking ? PLAYER.sneakSpeed : PLAYER.walkSpeed;
+
+      p.vx = move.x * speed;
+      p.vy = move.y * speed;
+      p.moving = Math.abs(move.x) > 0.01 || Math.abs(move.y) > 0.01;
+
+      if (p.moving) {
+        p.angle = Math.atan2(move.y, move.x);
+        this._moveWithCollision(p, p.vx * dt, p.vy * dt, PLAYER.radius);
+
+        p.stepTimer -= dt;
+        if (p.stepTimer <= 0) {
+          p.stepTimer = p.sneaking ? 0.42 : 0.27;
+          this.audio.playStep(p.sneaking);
+          this._spawnParticle(p.x, p.y, "rgba(180,210,230,0.35)", p.sneaking ? 2 : 3, 0.35);
+        }
+      }
+    }
+
+    _updateCapstans(dt) {
+      const st = this.sm.state;
+      const p = st.player;
+      let nearest = null;
+      let bestDist = PLAYER.interactRadius;
+
+      for (const c of st.capstans) {
+        c.spin += (c.targetSpin - c.spin) * Math.min(1, dt * 8);
+        if (c.turned) continue;
+        const d = Math.hypot(c.x - p.x, c.y - p.y);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = c;
+        }
+      }
+
+      if (nearest) {
+        st.floatingHint = "[E] CRANK CAPSTAN";
+        if (this.input.consume("KeyE") || this.input.consume("Space")) {
+          nearest.turned = true;
+          nearest.targetSpin = Math.PI * 1.5;
+          st.valvesTurned += 1;
+          st.shake = 0.45;
+          this.audio.playCrank();
+
+          for (const gid of nearest.gateIds) {
+            const gate = st.gates.find((g) => g.id === gid);
+            if (gate) {
+              gate.open = true;
+              for (let i = 0; i < 10; i++) {
+                this._spawnParticle(gate.cx, gate.cy, "#3fc4b4", 3 + Math.random() * 2, 0.65);
+              }
+            }
+          }
+
+          if (st.valvesTurned >= st.totalValves) {
+            st.exit.open = true;
+          }
+          st.floatingHint = "";
+        }
+      } else {
+        st.floatingHint = "";
+      }
+    }
+
+    _updateSentries(dt, checkSight) {
+      const st = this.sm.state;
+      const p = st.player;
+      let anySeeing = false;
+
+      for (const s of st.sentries) {
+        if (s.continuous) {
+          s.angle += s.speed * dt;
+        } else {
+          s.angle += s.speed * s.dir * dt;
+          if (s.angle >= s.sweepMax) {
+            s.angle = s.sweepMax;
+            s.dir = -1;
+          } else if (s.angle <= s.sweepMin) {
+            s.angle = s.sweepMin;
+            s.dir = 1;
+          }
+        }
+
+        s.seeing = false;
+        if (!checkSight) continue;
+
+        const dx = p.x - s.x;
+        const dy = p.y - s.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= s.range) {
+          const toPlayer = Math.atan2(dy, dx);
+          const diff = Math.abs(this._normalizeAngle(toPlayer - s.angle));
+          if (diff <= s.fov / 2) {
+            const hit = this.castRay(s.x, s.y, toPlayer, dist);
+            if (Math.hypot(hit.x - s.x, hit.y - s.y) >= dist - 6) {
+              s.seeing = true;
+              anySeeing = true;
+            }
+          }
+        }
+      }
+
+      if (!checkSight) return;
+
+      if (anySeeing) {
+        const wasZero = st.alert < 0.05;
+        const factor = p.sneaking ? STEALTH.sneakDetectionFactor : 1;
+        st.alert = Math.min(1, st.alert + STEALTH.alertGainPerSec * factor * dt);
+        if (wasZero) this.audio.playAlert();
+        if (st.alert >= 1) {
+          st.shake = 1;
+          this.audio.playCaught();
+          this.sm.setMode(STATES.CAUGHT);
+        }
+      } else {
+        st.alert = Math.max(0, st.alert - STEALTH.alertDecayPerSec * dt);
+      }
+    }
+
+    _checkExit() {
+      const st = this.sm.state;
+      if (!st.exit.open) return;
+      const d = Math.hypot(st.player.x - st.exit.x, st.player.y - st.exit.y);
+      if (d < 26) {
+        this.audio.playWin();
+        if (st.levelIndex >= LEVELS.length - 1) {
+          this.sm.setMode(STATES.VICTORY);
+        } else {
+          this.sm.setMode(STATES.LEVEL_COMPLETE);
+        }
+      }
+    }
+
+    _updateParticles(dt) {
+      const list = this.sm.state.particles;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const pt = list[i];
+        pt.life -= dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        if (pt.life <= 0) list.splice(i, 1);
+      }
+    }
+
+    _spawnParticle(x, y, color, size, life) {
+      const angle = Math.random() * Math.PI * 2;
+      const spd = 12 + Math.random() * 34;
+      this.sm.state.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        color,
+        size,
+        life,
+        maxLife: life
+      });
+    }
+
+    _isSolidAt(col, row, blockWater) {
+      if (col < 0 || row < 0 || col >= COLS || row >= ROWS) return true;
+      const t = this.sm.state.level.grid[row][col];
+      if (t === TILES.WALL || t === TILES.CRATE) return true;
+      if (blockWater && t === TILES.WATER) return true;
+      for (const g of this.sm.state.gates) {
+        if (!g.open && g.col === col && g.row === row) return true;
+      }
+      return false;
+    }
+
+    _moveWithCollision(entity, dx, dy, r) {
+      const nx = entity.x + dx;
+      if (!this._collidesCircle(nx, entity.y, r)) entity.x = nx;
+      const ny = entity.y + dy;
+      if (!this._collidesCircle(entity.x, ny, r)) entity.y = ny;
+    }
+
+    _collidesCircle(x, y, r) {
+      const minC = Math.floor((x - r) / TILE);
+      const maxC = Math.floor((x + r) / TILE);
+      const minR = Math.floor((y - r) / TILE);
+      const maxR = Math.floor((y + r) / TILE);
+      for (let row = minR; row <= maxR; row++) {
+        for (let col = minC; col <= maxC; col++) {
+          if (this._isSolidAt(col, row, true)) return true;
+        }
+      }
+      return false;
+    }
+
+    castRay(ox, oy, angle, maxDist) {
+      const step = 4;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      for (let d = step; d <= maxDist; d += step) {
+        const px = ox + cos * d;
+        const py = oy + sin * d;
+        const col = Math.floor(px / TILE);
+        const row = Math.floor(py / TILE);
+        if (this._isSolidAt(col, row, false)) {
+          return { x: px, y: py };
+        }
+      }
+      return { x: ox + cos * maxDist, y: oy + sin * maxDist };
+    }
+
+    _normalizeAngle(a) {
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    }
+  }
+
+  global.HCGameEngine = GameEngine;
+})(window);

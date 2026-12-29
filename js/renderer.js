@@ -1,0 +1,358 @@
+(function (global) {
+  "use strict";
+
+  const { TILE, COLS, ROWS, WIDTH, HEIGHT, TILES, COLORS, STEALTH } = global.HCConfig;
+
+  class Renderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.dpr = 1;
+      this.resize();
+    }
+
+    resize() {
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = WIDTH * this.dpr;
+      this.canvas.height = HEIGHT * this.dpr;
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    }
+
+    render(state, timeSec, castRay) {
+      const ctx = this.ctx;
+      ctx.save();
+
+      if (state.shake > 0) {
+        const mag = state.shake * 5;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      this._drawFloorAndTiles(ctx, state, timeSec);
+      this._drawConduits(ctx, state);
+      this._drawExit(ctx, state, timeSec);
+      this._drawGates(ctx, state);
+      this._drawCapstans(ctx, state, timeSec);
+      this._drawVisionCones(ctx, state, castRay);
+      this._drawSentries(ctx, state, timeSec);
+      this._drawPlayer(ctx, state, timeSec);
+      this._drawParticles(ctx, state);
+      this._drawPrompt(ctx, state);
+      this._drawVignette(ctx, state);
+
+      ctx.restore();
+    }
+
+    _drawFloorAndTiles(ctx, state, t) {
+      const grid = state.level.grid;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const x = c * TILE;
+          const y = r * TILE;
+          const tile = grid[r][c];
+
+          // Base floor
+          ctx.fillStyle = (r + c) % 2 === 0 ? COLORS.floorA : COLORS.floorB;
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = COLORS.gridLine;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+
+          if (tile === TILES.WALL) {
+            ctx.fillStyle = COLORS.wallFace;
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = COLORS.wallTop;
+            ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 10);
+            ctx.strokeStyle = COLORS.wallBorder;
+            ctx.strokeRect(x + 1.5, y + 1.5, TILE - 3, TILE - 3);
+          } else if (tile === TILES.WATER) {
+            ctx.fillStyle = COLORS.water;
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.strokeStyle = COLORS.waterRim;
+            ctx.lineWidth = 1.5;
+            const wave = Math.sin(t * 2 + c * 0.8 + r * 0.5) * 3;
+            ctx.beginPath();
+            ctx.moveTo(x + 8, y + 16 + wave);
+            ctx.lineTo(x + TILE - 8, y + 16 - wave * 0.5);
+            ctx.moveTo(x + 12, y + 32 - wave * 0.6);
+            ctx.lineTo(x + TILE - 12, y + 32 + wave);
+            ctx.stroke();
+          } else if (tile === TILES.CRATE) {
+            ctx.fillStyle = "rgba(0,0,0,0.35)";
+            ctx.fillRect(x + 8, y + 10, TILE - 12, TILE - 12);
+            ctx.fillStyle = COLORS.crate;
+            ctx.fillRect(x + 6, y + 6, TILE - 12, TILE - 12);
+            ctx.strokeStyle = COLORS.crateTrim;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 6, y + 6, TILE - 12, TILE - 12);
+            ctx.beginPath();
+            ctx.moveTo(x + 6, y + 6);
+            ctx.lineTo(x + TILE - 6, y + TILE - 6);
+            ctx.moveTo(x + TILE - 6, y + 6);
+            ctx.lineTo(x + 6, y + TILE - 6);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    _drawConduits(ctx, state) {
+      ctx.save();
+      ctx.setLineDash([7, 7]);
+      ctx.lineWidth = 2.5;
+      for (const cap of state.capstans) {
+        ctx.strokeStyle = cap.turned ? COLORS.conduitOn : COLORS.conduitOff;
+        for (const gid of cap.gateIds) {
+          const gate = state.gates.find((g) => g.id === gid);
+          if (!gate) continue;
+          ctx.beginPath();
+          ctx.moveTo(cap.x, cap.y);
+          ctx.lineTo(gate.cx, cap.y);
+          ctx.lineTo(gate.cx, gate.cy);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawGates(ctx, state) {
+      for (const g of state.gates) {
+        const x = g.col * TILE;
+        const y = g.row * TILE;
+        if (g.open) {
+          ctx.fillStyle = COLORS.gateOpen;
+          ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+          ctx.strokeStyle = "rgba(63, 196, 180, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 5, y + 5, TILE - 10, TILE - 10);
+        } else {
+          ctx.fillStyle = COLORS.gateClosed;
+          ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+          ctx.strokeStyle = "#d9895b";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 3, y + 3, TILE - 6, TILE - 6);
+          // Hazard stripes
+          ctx.beginPath();
+          ctx.moveTo(x + 8, y + TILE - 8);
+          ctx.lineTo(x + TILE - 8, y + 8);
+          ctx.moveTo(x + 8, y + TILE / 2);
+          ctx.lineTo(x + TILE / 2, y + 8);
+          ctx.moveTo(x + TILE / 2, y + TILE - 8);
+          ctx.lineTo(x + TILE - 8, y + TILE / 2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    _drawCapstans(ctx, state, t) {
+      for (const c of state.capstans) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+
+        // Glow ring
+        ctx.beginPath();
+        ctx.arc(0, 0, 20 + Math.sin(t * 3.5) * 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = c.turned ? "rgba(63, 196, 180, 0.16)" : "rgba(224, 166, 75, 0.14)";
+        ctx.fill();
+
+        ctx.rotate(c.spin);
+
+        // Spokes
+        ctx.strokeStyle = c.turned ? COLORS.capstanOn : COLORS.capstanOff;
+        ctx.lineWidth = 4;
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * -15, Math.sin(a) * -15);
+          ctx.lineTo(Math.cos(a) * 15, Math.sin(a) * 15);
+          ctx.stroke();
+        }
+
+        // Hub
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "#18232d";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    _drawExit(ctx, state, t) {
+      const { x, y, open } = state.exit;
+      ctx.save();
+      ctx.translate(x, y);
+      const pulse = Math.sin(t * 4) * 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20 + (open ? pulse : 0), 0, Math.PI * 2);
+      ctx.fillStyle = open ? "rgba(76, 201, 141, 0.2)" : "rgba(66, 82, 97, 0.22)";
+      ctx.fill();
+
+      ctx.strokeStyle = open ? COLORS.exitOpen : COLORS.exitLocked;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = open ? COLORS.exitOpen : COLORS.exitLocked;
+      ctx.font = "bold 9px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(open ? "EXIT" : "LOCK", 0, 0.5);
+      ctx.restore();
+    }
+
+    _drawVisionCones(ctx, state, castRay) {
+      const rays = STEALTH.coneRays;
+      for (const s of state.sentries) {
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        for (let i = 0; i <= rays; i++) {
+          const frac = i / rays;
+          const a = s.angle - s.fov / 2 + frac * s.fov;
+          const hit = castRay(s.x, s.y, a, s.range);
+          ctx.lineTo(hit.x, hit.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = s.seeing ? COLORS.coneAlert : COLORS.coneIdle;
+        ctx.fill();
+        ctx.strokeStyle = s.seeing ? "rgba(255, 110, 90, 0.5)" : "rgba(226, 174, 83, 0.26)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    _drawSentries(ctx, state, t) {
+      for (const s of state.sentries) {
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+
+        // Turret base
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.sentryBody;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = s.seeing ? COLORS.sentryAlert : "#5d5a68";
+        ctx.stroke();
+
+        // Hydra snout
+        ctx.fillStyle = "#3c3944";
+        ctx.fillRect(4, -5, 15, 10);
+
+        // Glowing eye
+        ctx.beginPath();
+        ctx.arc(8, 0, 4.2 + (s.seeing ? Math.sin(t * 24) * 1.2 : 0), 0, Math.PI * 2);
+        ctx.fillStyle = s.seeing ? COLORS.sentryAlert : COLORS.sentryCore;
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    _drawPlayer(ctx, state, t) {
+      const p = state.player;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      // Sneak ring
+      if (p.sneaking) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 19 + Math.sin(t * 5) * 1.5, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(63, 196, 180, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.rotate(p.angle);
+
+      // Shadow
+      ctx.beginPath();
+      ctx.arc(-2, 3, 12, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0,0,0,0.4)";
+      ctx.fill();
+
+      // Cloak body
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.fillStyle = p.sneaking ? "#215a56" : COLORS.playerCloak;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = p.sneaking ? COLORS.playerSneak : COLORS.player;
+      ctx.stroke();
+
+      // Visor / facing indicator
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(2, -5);
+      ctx.lineTo(2, 5);
+      ctx.closePath();
+      ctx.fillStyle = p.sneaking ? COLORS.playerSneak : COLORS.accentBright;
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    _drawParticles(ctx, state) {
+      for (const pt of state.particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    _drawPrompt(ctx, state) {
+      if (!state.floatingHint) return;
+      const p = state.player;
+      ctx.save();
+      ctx.font = "bold 11px ui-monospace, monospace";
+      const text = state.floatingHint;
+      const w = ctx.measureText(text).width + 14;
+      const x = p.x - w / 2;
+      const y = p.y - 34;
+
+      ctx.fillStyle = "rgba(10, 18, 26, 0.88)";
+      ctx.strokeStyle = "rgba(224, 166, 75, 0.8)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, 20, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f4c673";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, p.x, y + 10.5);
+      ctx.restore();
+    }
+
+    _drawVignette(ctx, state) {
+      const grad = ctx.createRadialGradient(
+        WIDTH / 2,
+        HEIGHT / 2,
+        HEIGHT * 0.32,
+        WIDTH / 2,
+        HEIGHT / 2,
+        WIDTH * 0.65
+      );
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(
+        1,
+        state.alert > 0.2
+          ? `rgba(120, 20, 20, ${0.28 + state.alert * 0.35})`
+          : "rgba(0, 6, 12, 0.48)"
+      );
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
+  }
+
+  global.HCRenderer = Renderer;
+})(window);
