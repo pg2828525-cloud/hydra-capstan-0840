@@ -329,7 +329,7 @@
     _isSolidAt(col, row, blockWater) {
       if (col < 0 || row < 0 || col >= COLS || row >= ROWS) return true;
       const t = this.sm.state.level.grid[row][col];
-      if (t === TILES.WALL || t === TILES.CRATE) return true;
+      if (t === TILES.WALL || t === TILES.CRATE || t === TILES.TURBINE) return true;
       if (blockWater && t === TILES.WATER) return true;
       for (const g of this.sm.state.gates) {
         if (!g.open && g.col === col && g.row === row) return true;

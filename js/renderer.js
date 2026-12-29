@@ -62,20 +62,82 @@
             ctx.fillRect(x, y, TILE, TILE);
             ctx.fillStyle = COLORS.wallTop;
             ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 10);
+            ctx.fillStyle = COLORS.wallTopInner;
+            ctx.fillRect(x + 6, y + 5, TILE - 12, TILE - 16);
             ctx.strokeStyle = COLORS.wallBorder;
             ctx.strokeRect(x + 1.5, y + 1.5, TILE - 3, TILE - 3);
-          } else if (tile === TILES.WATER) {
-            ctx.fillStyle = COLORS.water;
+            if ((r * 7 + c * 13) % 5 === 0) {
+              ctx.fillStyle = COLORS.wallMoss;
+              ctx.fillRect(x + 4, y + TILE - 11, 10, 5);
+            }
+          } else if (tile === TILES.WATER || tile === TILES.TURBINE) {
+            ctx.fillStyle = COLORS.waterDeep;
             ctx.fillRect(x, y, TILE, TILE);
-            ctx.strokeStyle = COLORS.waterRim;
+            ctx.fillStyle = COLORS.waterMid;
+            ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+            ctx.strokeStyle = COLORS.waterCurrent;
             ctx.lineWidth = 1.5;
-            const wave = Math.sin(t * 2 + c * 0.8 + r * 0.5) * 3;
+            const wave = Math.sin(t * 2.2 + c * 0.8 + r * 0.5) * 3;
             ctx.beginPath();
             ctx.moveTo(x + 8, y + 16 + wave);
             ctx.lineTo(x + TILE - 8, y + 16 - wave * 0.5);
             ctx.moveTo(x + 12, y + 32 - wave * 0.6);
             ctx.lineTo(x + TILE - 12, y + 32 + wave);
             ctx.stroke();
+
+            if (tile === TILES.TURBINE) {
+              ctx.save();
+              ctx.translate(x + TILE / 2, y + TILE / 2);
+              ctx.rotate(t * 1.4);
+              ctx.strokeStyle = COLORS.capstanOff;
+              ctx.lineWidth = 3;
+              for (let i = 0; i < 6; i++) {
+                const a = (i * Math.PI) / 3;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(a) * 16, Math.sin(a) * 16);
+                ctx.stroke();
+              }
+              ctx.beginPath();
+              ctx.arc(0, 0, 16, 0, Math.PI * 2);
+              ctx.strokeStyle = COLORS.bridgeRail;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.restore();
+            }
+          } else if (tile === TILES.BRIDGE) {
+            ctx.fillStyle = COLORS.waterDeep;
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = COLORS.bridgeDeck;
+            ctx.fillRect(x + 2, y + 4, TILE - 4, TILE - 8);
+            ctx.strokeStyle = COLORS.bridgePlank;
+            ctx.lineWidth = 1.5;
+            for (let px = x + 8; px < x + TILE - 4; px += 8) {
+              ctx.beginPath();
+              ctx.moveTo(px, y + 4);
+              ctx.lineTo(px, y + TILE - 4);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = COLORS.bridgeRail;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x + 2, y + 4);
+            ctx.lineTo(x + TILE - 2, y + 4);
+            ctx.moveTo(x + 2, y + TILE - 4);
+            ctx.lineTo(x + TILE - 2, y + TILE - 4);
+            ctx.stroke();
+          } else if (tile === TILES.GRATE) {
+            ctx.fillStyle = COLORS.grateBg;
+            ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+            ctx.strokeStyle = COLORS.grateBar;
+            ctx.lineWidth = 2;
+            for (let gx = x + 8; gx < x + TILE - 4; gx += 8) {
+              ctx.beginPath();
+              ctx.moveTo(gx, y + 4);
+              ctx.lineTo(gx, y + TILE - 4);
+              ctx.stroke();
+            }
+            ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
           } else if (tile === TILES.CRATE) {
             ctx.fillStyle = "rgba(0,0,0,0.35)";
             ctx.fillRect(x + 8, y + 10, TILE - 12, TILE - 12);
