@@ -4,13 +4,22 @@
   const { TILES, TILE } = global.HCConfig;
 
   // Legend:
-  // # = WALL, . = FLOOR, ~ = WATER, C = CRATE
+  // # = WALL (stone masonry embankment)
+  // . = FLOOR (flagstone aqueduct walkway)
+  // ~ = WATER (braided delta channel)
+  // C = CRATE (industrial cargo / mooring cover)
+  // = = BRIDGE (timber & iron catwalk over canal)
+  // + = GRATE (industrial iron floor grating)
+  // T = TURBINE (recessed brass waterwheel in canal)
   function parseGrid(rows) {
     return rows.map((row) =>
       row.split("").map((ch) => {
         if (ch === "#") return TILES.WALL;
         if (ch === "~") return TILES.WATER;
         if (ch === "C") return TILES.CRATE;
+        if (ch === "=") return TILES.BRIDGE;
+        if (ch === "+") return TILES.GRATE;
+        if (ch === "T") return TILES.TURBINE;
         return TILES.FLOOR;
       })
     );
@@ -26,39 +35,46 @@
   const LEVELS = [
     {
       name: "01 — BALLAST LOCK",
-      hint: "Crank the brass capstan [E] to unseal the sluice gate, then slip to the exit.",
+      hint: "Cross the braided canal catwalks, crank the brass capstan [E], and unseal the floodgate.",
       grid: parseGrid([
         "####################",
-        "#...#......#.......#",
-        "#...#..C...#..~~...#",
-        "#...#......#..~~...#",
-        "#..........#.......#",
+        "#...~..+...#...~~..#",
+        "#...=..C...#...~~..#",
+        "#...~..+...#...==..#",
+        "#...+..+...#...++..#",
         "#...####...#...#####",
-        "#...#......#.......#",
-        "#...#..~~..#..C....#",
-        "#......~~..#.......#",
-        "#...C......#.......#",
-        "#..................#",
+        "#...~T.+...#...~~..#",
+        "#...=..+...#..C~~..#",
+        "#...+..~~==~~..==..#",
+        "#..C+..~~..~~..++..#",
+        "#...+..~~..~~......#",
         "####################"
       ]),
+      lanterns: [
+        { col: 1.5, row: 1.2 },
+        { col: 6.5, row: 1.5 },
+        { col: 12.2, row: 1.5 },
+        { col: 2.5, row: 9.2 },
+        { col: 17.5, row: 2.2 },
+        { col: 13.5, row: 9.5 }
+      ],
       spawn: { col: 1.5, row: 1.5 },
       exit: { col: 17.5, row: 2.5 },
       capstans: [
         { id: "v1", col: 2.5, row: 9.5, gateIds: ["g1"], turned: false }
       ],
       gates: [
-        { id: "g1", col: 11, row: 10, w: 1, h: 1, open: false },
-        { id: "g2", col: 11, row: 9, w: 1, h: 1, open: true, hidden: true }
-      ].slice(0, 1),
+        { id: "g1", col: 11, row: 10, w: 1, h: 1, open: false }
+      ],
       sentries: [
         {
           col: 7.5,
           row: 5.5,
           range: 205,
-          fov: 0.95,
+          fov: 0.92,
           angle: Math.PI,
-          sweepMin: Math.PI * 0.45,
-          sweepMax: Math.PI * 1.45,
+          sweepMin: Math.PI * 0.48,
+          sweepMax: Math.PI * 1.42,
           speed: 0.85,
           dir: 1
         },
@@ -66,32 +82,40 @@
           col: 15.5,
           row: 7.5,
           range: 195,
-          fov: 0.9,
+          fov: 0.88,
           angle: -Math.PI / 2,
           sweepMin: -Math.PI * 0.9,
-          sweepMax: -Math.PI * 0.1,
-          speed: 1.0,
+          sweepMax: -Math.PI * 0.12,
+          speed: 0.98,
           dir: 1
         }
       ]
     },
     {
       name: "02 — TWIN MANIFOLD",
-      hint: "Two capstans control the bulkhead. Use crates to break Hydra sightlines.",
+      hint: "Two sluice capstans divert the twin delta channels. Use crates and masonry to break sightlines.",
       grid: parseGrid([
         "####################",
-        "#....#........#....#",
-        "#.C..#..~~....#..C.#",
-        "#....#..~~....#....#",
-        "#....#........#....#",
+        "#..++#..~~~~..#..++#",
+        "#.C++#..~T~~..#..C.#",
+        "#..++#..====..#..++#",
+        "#..++#..~~~~..#..++#",
         "#..###...C....###..#",
-        "#..........#.......#",
-        "#...~~.....#...~~..#",
-        "#...~~..C..#...~~..#",
-        "#..........#.......#",
-        "#..........#.......#",
+        "#..~~==~~..#..~~==~#",
+        "#..~~..~~..#..~~..~#",
+        "#..~~..~C..#..~~T.~#",
+        "#..++..++..#..++..+#",
+        "#..++..++..#..++...#",
         "####################"
       ]),
+      lanterns: [
+        { col: 2.5, row: 1.5 },
+        { col: 9.5, row: 9.5 },
+        { col: 12.2, row: 1.5 },
+        { col: 17.5, row: 1.5 },
+        { col: 1.5, row: 9.5 },
+        { col: 14.5, row: 9.5 }
+      ],
       spawn: { col: 1.5, row: 9.5 },
       exit: { col: 17.5, row: 1.5 },
       capstans: [
@@ -117,7 +141,7 @@
         {
           col: 12.5,
           row: 2.5,
-          range: 205,
+          range: 200,
           fov: 0.85,
           angle: Math.PI,
           sweepMin: Math.PI * 0.55,
@@ -129,32 +153,40 @@
           col: 15.5,
           row: 8.5,
           range: 190,
-          fov: 0.9,
+          fov: 0.88,
           angle: Math.PI,
           sweepMin: Math.PI * 0.55,
           sweepMax: Math.PI * 1.45,
-          speed: 1.15,
+          speed: 1.12,
           dir: 1
         }
       ]
     },
     {
       name: "03 — HYDRA CORE",
-      hint: "Three interlocking valves seal the core exit. Move calmly and time the sweeps.",
+      hint: "Three interlocking aqueduct capstans seal the central turbine core. Time the sweeps across the bridges.",
       grid: parseGrid([
         "####################",
-        "#...#.....#...#....#",
-        "#...#..C..#...#..C.#",
-        "#...#.....#...#....#",
-        "#...#..#..#...#....#",
-        "#......#...........#",
-        "#..~~..#..C..~~..###",
-        "#..~~..#.....~~....#",
-        "#......#..#........#",
-        "#..C...#..#...C....#",
-        "#.........#........#",
+        "#..+#..++.#..+#..++#",
+        "#..+#..C..#..+#..C.#",
+        "#..~#..++.#..~#..++#",
+        "#..=#..#..#..=#..++#",
+        "#..+...#..+..+.....#",
+        "#..~~..#..C..~T..###",
+        "#..=T..#..+..~~..++#",
+        "#..~~..#..#..~~..++#",
+        "#..C+..#..#..C+..++#",
+        "#...+..++.#...+..++#",
         "####################"
       ]),
+      lanterns: [
+        { col: 1.5, row: 1.5 },
+        { col: 9.0, row: 1.5 },
+        { col: 17.5, row: 10.5 },
+        { col: 18.0, row: 1.5 },
+        { col: 1.5, row: 10.5 },
+        { col: 12.5, row: 5.5 }
+      ],
       spawn: { col: 1.5, row: 10.5 },
       exit: { col: 18.0, row: 1.5 },
       capstans: [
@@ -176,14 +208,14 @@
           angle: Math.PI * 0.5,
           sweepMin: Math.PI * 0.15,
           sweepMax: Math.PI * 0.85,
-          speed: 1.1,
+          speed: 1.08,
           dir: 1
         },
         {
           col: 12.5,
           row: 6.5,
           range: 200,
-          fov: 0.9,
+          fov: 0.88,
           angle: 0,
           sweepMin: -Math.PI,
           sweepMax: Math.PI,
@@ -199,7 +231,7 @@
           angle: Math.PI,
           sweepMin: Math.PI * 0.55,
           sweepMax: Math.PI * 1.45,
-          speed: 1.05,
+          speed: 1.02,
           dir: -1
         }
       ]
