@@ -60,11 +60,13 @@
       };
       void spawn;
 
-      st.gates = def.gates.map((g) => ({
+      st.gates = def.gates.map((g, i) => ({
         ...g,
         open: false,
         cx: g.col * TILE + TILE / 2,
-        cy: g.row * TILE + TILE / 2
+        cy: g.row * TILE + TILE / 2,
+        surgePhase: i * 1.8,
+        surging: false
       }));
 
       st.capstans = def.capstans.map((c) => ({
@@ -202,21 +204,34 @@
         return;
       }
 
-      // Check proximity to dangerous closed floodgates
+      // Check proximity to dangerous closed silted floodgate locks
       p.nearDanger = false;
       let pushX = 0;
       let pushY = 0;
       const dangerRadius = TILE * 1.35;
       for (const g of st.gates) {
-        if (g.open) continue;
+        if (g.open) {
+          g.surging = false;
+          continue;
+        }
+        g.surgePhase += dt * 1.1;
+        g.surging = Math.sin(g.surgePhase) > 0.35;
+
         const dx = p.x - g.cx;
         const dy = p.y - g.cy;
         const dist = Math.hypot(dx, dy);
         if (dist < dangerRadius && dist > 0.001) {
           p.nearDanger = true;
-          const strength = (1 - dist / dangerRadius) * 28;
+          const strength = (1 - dist / dangerRadius) * (g.surging ? 46 : 28);
           pushX += (dx / dist) * strength;
           pushY += (dy / dist) * strength;
+          // Silted lock detection hazard: surging lock raises alert if player lingers
+          if (g.surging) {
+            st.alert = Math.min(1, st.alert + dt * 0.55);
+            if (Math.random() < 0.12) {
+              this._spawnParticle(g.cx, g.cy, "rgba(180, 140, 88, 0.7)", 2.5, 0.45);
+            }
+          }
         }
       }
 

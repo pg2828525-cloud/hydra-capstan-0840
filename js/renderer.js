@@ -327,21 +327,25 @@
           ctx.lineWidth = 2;
           ctx.strokeRect(x + 5, y + 5, TILE - 10, TILE - 10);
         } else {
-          // Subtle danger zone halo around closed floodgate
+          // Subtle danger zone halo around closed silted floodgate lock
           ctx.save();
-          ctx.strokeStyle = "rgba(226, 83, 83, 0.28)";
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = g.surging ? "rgba(255, 110, 64, 0.72)" : "rgba(226, 83, 83, 0.28)";
+          ctx.lineWidth = g.surging ? 2.2 : 1.5;
           ctx.setLineDash([5, 5]);
           ctx.beginPath();
-          ctx.arc(g.cx, g.cy, TILE * 1.25, 0, Math.PI * 2);
+          ctx.arc(g.cx, g.cy, TILE * (g.surging ? 1.32 : 1.22), 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
 
-          ctx.fillStyle = COLORS.gateClosed;
+          ctx.fillStyle = g.surging ? "#783123" : COLORS.gateClosed;
           ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-          ctx.strokeStyle = "#d9895b";
+          ctx.strokeStyle = g.surging ? "#ff944d" : "#d9895b";
           ctx.lineWidth = 2;
           ctx.strokeRect(x + 3, y + 3, TILE - 6, TILE - 6);
+          // Silt accumulation corners
+          ctx.fillStyle = "rgba(130, 108, 72, 0.55)";
+          ctx.fillRect(x + 4, y + TILE - 10, 12, 6);
+          ctx.fillRect(x + TILE - 14, y + 4, 10, 5);
           // Hazard stripes
           ctx.beginPath();
           ctx.moveTo(x + 8, y + TILE - 8);
