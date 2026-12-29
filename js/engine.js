@@ -392,6 +392,38 @@
           b.y = ny;
         }
 
+        // 5. Angled bumper wall rebounds (indirect redirection)
+        for (const bmp of st.level.bumpers || []) {
+          const x1 = bmp.x1 * TILE;
+          const y1 = bmp.y1 * TILE;
+          const x2 = bmp.x2 * TILE;
+          const y2 = bmp.y2 * TILE;
+          const sx = x2 - x1;
+          const sy = y2 - y1;
+          const lenSq = sx * sx + sy * sy || 1;
+          const t = Math.max(0, Math.min(1, ((b.x - x1) * sx + (b.y - y1) * sy) / lenSq));
+          const cx = x1 + sx * t;
+          const cy = y1 + sy * t;
+          const dx = b.x - cx;
+          const dy = b.y - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist < r && dist > 0.001) {
+            const nxrm = dx / dist;
+            const nyrm = dy / dist;
+            // Push out of bumper
+            b.x = cx + nxrm * r;
+            b.y = cy + nyrm * r;
+            // Reflect velocity if moving into bumper
+            const vn = b.vx * nxrm + b.vy * nyrm;
+            if (vn < 0) {
+              const restitution = 0.85;
+              b.vx -= (1 + restitution) * vn * nxrm;
+              b.vy -= (1 + restitution) * vn * nyrm;
+              this._spawnParticle(cx, cy, "#f4c673", 2.5, 0.3);
+            }
+          }
+        }
+
         const spd = Math.hypot(b.vx, b.vy);
         if (spd > 1.2) {
           const targetAngle = Math.atan2(b.vy, b.vx);

@@ -29,6 +29,7 @@
 
       this._drawFloorAndTiles(ctx, state, timeSec);
       this._drawConduits(ctx, state);
+      this._drawBumpers(ctx, state);
       this._drawBarges(ctx, state, timeSec);
       this._drawExit(ctx, state, timeSec);
       this._drawGates(ctx, state);
@@ -183,6 +184,43 @@
         }
       }
       ctx.restore();
+    }
+
+    _drawBumpers(ctx, state) {
+      const bumpers = state.level.bumpers || [];
+      for (const bmp of bumpers) {
+        const x1 = bmp.x1 * TILE;
+        const y1 = bmp.y1 * TILE;
+        const x2 = bmp.x2 * TILE;
+        const y2 = bmp.y2 * TILE;
+        ctx.save();
+        ctx.lineCap = "round";
+        // Shadow
+        ctx.strokeStyle = "rgba(0,0,0,0.45)";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1 + 3);
+        ctx.lineTo(x2, y2 + 3);
+        ctx.stroke();
+
+        // Heavy iron bumper rail
+        ctx.strokeStyle = "#3c4b57";
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Brass deflector face
+        ctx.strokeStyle = "#e0a64b";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     _drawBarges(ctx, state, t) {
