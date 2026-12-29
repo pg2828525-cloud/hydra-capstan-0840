@@ -100,8 +100,8 @@
       ]
     },
     {
-      name: "02 — TWIN MANIFOLD",
-      hint: "Two sluice capstans divert the twin delta channels. Use crates and masonry to break sightlines.",
+      name: "02 — DUAL TARGET MANIFOLD",
+      hint: "DUAL CHALLENGE: Coordinate both capstans to rebound both barges across the split lanes while timing the stronger shifting currents.",
       grid: parseGrid([
         "####################",
         "#..++#..~~~~..#..++#",
@@ -141,9 +141,9 @@
           row: 1.5,
           w: 38,
           h: 22,
-          mass: 3.0,
-          currentX: -18,
-          currentY: 6,
+          mass: 2.8,
+          currentX: -28,
+          currentY: 10,
           capstanId: "v1",
           targetCol: 11.4,
           targetRow: 1.5
@@ -154,46 +154,52 @@
           row: 7.5,
           w: 34,
           h: 20,
-          mass: 2.6,
-          currentX: 0,
-          currentY: 16,
+          mass: 2.5,
+          currentX: 8,
+          currentY: 26,
           capstanId: "v2",
           targetCol: 7.4,
           targetRow: 7.5
         }
       ],
+      bumpers: [
+        { x1: 8.2, y1: 1.1, x2: 9.0, y2: 2.0 },
+        { x1: 11.1, y1: 2.1, x2: 11.9, y2: 1.2 },
+        { x1: 3.2, y1: 6.4, x2: 4.1, y2: 7.3 },
+        { x1: 6.8, y1: 8.2, x2: 7.7, y2: 7.2 }
+      ],
       sentries: [
         {
           col: 3.5,
           row: 4.5,
-          range: 185,
-          fov: 0.85,
+          range: 195,
+          fov: 0.88,
           angle: Math.PI / 2,
           sweepMin: Math.PI * 0.15,
           sweepMax: Math.PI * 0.85,
-          speed: 0.95,
+          speed: 1.15,
           dir: 1
         },
         {
           col: 12.5,
           row: 2.5,
-          range: 200,
-          fov: 0.85,
+          range: 205,
+          fov: 0.88,
           angle: Math.PI,
           sweepMin: Math.PI * 0.55,
           sweepMax: Math.PI * 1.35,
-          speed: 1.05,
+          speed: 1.22,
           dir: -1
         },
         {
           col: 15.5,
           row: 8.5,
-          range: 190,
-          fov: 0.88,
+          range: 195,
+          fov: 0.9,
           angle: Math.PI,
           sweepMin: Math.PI * 0.55,
           sweepMax: Math.PI * 1.45,
-          speed: 1.12,
+          speed: 1.28,
           dir: 1
         }
       ]
