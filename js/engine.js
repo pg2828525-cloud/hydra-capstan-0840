@@ -447,6 +447,7 @@
               const restitution = 0.85;
               b.vx -= (1 + restitution) * vn * nxrm;
               b.vy -= (1 + restitution) * vn * nyrm;
+              this.audio.playCollision(Math.min(1, Math.abs(vn) / 60));
               this._spawnParticle(cx, cy, "#f4c673", 2.5, 0.3);
             }
           }
