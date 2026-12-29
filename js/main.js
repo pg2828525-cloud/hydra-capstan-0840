@@ -35,7 +35,8 @@
     hudLevel.textContent = `${String(st.levelIndex + 1).padStart(2, "0")} / ${String(LEVELS.length).padStart(2, "0")}`;
     hudValves.textContent = `${st.valvesTurned} / ${st.totalValves}`;
     hudAlert.style.width = `${Math.round(st.alert * 100)}%`;
-    hudTime.textContent = formatTime(st.levelTime);
+    const remaining = st.timeLimit > 0 ? Math.max(0, st.timeLimit - st.levelTime) : st.levelTime;
+    hudTime.textContent = formatTime(remaining);
 
     const b = st.barges && st.barges[0];
     hudBarge.textContent = b ? `${Math.round(b.x)},${Math.round(b.y)}` : "--,--";
@@ -64,7 +65,12 @@
     });
     statePill.textContent = `STATE: ${mode}`;
 
-    if (mode === STATES.LEVEL_COMPLETE) {
+    if (mode === STATES.CAUGHT) {
+      const ct = document.getElementById("caught-title");
+      const cr = document.getElementById("caught-reason");
+      if (ct) ct.textContent = st.failTitle || "SPOTTED BY HYDRA";
+      if (cr) cr.textContent = st.failReason || "The turret locked onto your silhouette.";
+    } else if (mode === STATES.LEVEL_COMPLETE) {
       document.getElementById("complete-title").textContent = `SECTOR 0${st.levelIndex + 1} CLEARED`;
       document.getElementById("complete-stats").textContent =
         `Sector Time: ${formatTime(st.levelTime)} • Total: ${formatTime(st.totalTime)}`;

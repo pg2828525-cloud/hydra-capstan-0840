@@ -93,8 +93,14 @@
         vy: 0,
         angle: 0,
         pulling: false,
-        chainTension: 0
+        chainTension: 0,
+        overloadTime: 0,
+        delivered: false
       }));
+
+      st.timeLimit = def.timeLimit || (index === 0 ? 120 : index === 1 ? 150 : 180);
+      st.failTitle = "SPOTTED BY HYDRA";
+      st.failReason = "The turret locked onto your silhouette.";
 
       st.sentries = def.sentries.map((s) => ({
         ...s,
@@ -176,6 +182,16 @@
       st.levelTime += dt;
       st.totalTime += dt;
       st.shake = Math.max(0, st.shake - dt * 2.5);
+
+      // Lose condition: Timer expires
+      if (st.timeLimit > 0 && st.levelTime >= st.timeLimit) {
+        st.failTitle = "TIMER EXPIRED";
+        st.failReason = "Canal operations window closed before delivery.";
+        this.audio.playCaught();
+        this.sm.setMode(STATES.CAUGHT);
+        this.onHudUpdate(st);
+        return;
+      }
 
       this._updatePlayer(dt);
       this._updateWaterCurrent(dt);
@@ -497,7 +513,7 @@
         }
       }
 
-      // 7. Player-vs-Barge separation so player never passes through barge hulls
+      // 7. Player-vs-Barge separation & Win/Lose barge condition checks
       const p = st.player;
       for (const b of list) {
         const rb = Math.min(b.w, b.h) * 0.45;
@@ -509,6 +525,43 @@
           p.x = b.x + (dx / dist) * minDist;
           p.y = b.y + (dy / dist) * minDist;
         }
+
+        // Lose condition: Barge enters prohibited closed silted floodgate lock
+        for (const g of st.gates) {
+          if (g.open) continue;
+          if (g.surging && Math.hypot(b.x - g.cx, b.y - g.cy) < rb + TILE * 0.65) {
+            st.failTitle = "FLOODGATE BREACH";
+            st.failReason = "A barge entered a prohibited surging floodgate lock.";
+            this.audio.playCaught();
+            this.sm.setMode(STATES.CAUGHT);
+            return;
+          }
+        }
+
+        // Lose condition: Critical chain failure (sustained extreme tension)
+        if (b.chainTension > 0.96 && Math.hypot(b.vx, b.vy) < 4) {
+          b.overloadTime = (b.overloadTime || 0) + dt;
+          if (b.overloadTime > 3.5) {
+            st.failTitle = "CHAIN FAILURE";
+            st.failReason = "Anchor chain snapped under critical overload tension.";
+            this.audio.playCaught();
+            this.sm.setMode(STATES.CAUGHT);
+            return;
+          }
+        } else {
+          b.overloadTime = Math.max(0, (b.overloadTime || 0) - dt);
+        }
+
+        // Track barge delivery to target destination
+        if (!b.delivered && Math.hypot(b.x - b.targetX, b.y - b.targetY) < 28) {
+          b.delivered = true;
+          this._spawnParticle(b.targetX, b.targetY, "#4cc98d", 3.5, 0.7);
+        }
+      }
+
+      // Open exit hatch automatically when all barges are delivered or all capstans locked
+      if (list.length > 0 && list.every((bg) => bg.delivered)) {
+        st.exit.open = true;
       }
     }
 
