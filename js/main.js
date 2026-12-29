@@ -6,6 +6,10 @@
 
   const canvas = document.getElementById("game-canvas");
   const hudLevel = document.getElementById("hud-level");
+  const hudBarge = document.getElementById("hud-barge");
+  const hudCapstan = document.getElementById("hud-capstan");
+  const hudTension = document.getElementById("hud-tension");
+  const hudCurrent = document.getElementById("hud-current");
   const hudValves = document.getElementById("hud-valves");
   const hudAlert = document.getElementById("hud-alert");
   const hudTime = document.getElementById("hud-time");
@@ -32,6 +36,22 @@
     hudValves.textContent = `${st.valvesTurned} / ${st.totalValves}`;
     hudAlert.style.width = `${Math.round(st.alert * 100)}%`;
     hudTime.textContent = formatTime(st.levelTime);
+
+    const b = st.barges && st.barges[0];
+    hudBarge.textContent = b ? `${Math.round(b.x)},${Math.round(b.y)}` : "--,--";
+
+    const activeCap = (st.capstans || []).find((c) => c.cranking) || (st.capstans || [])[0];
+    const deg = activeCap ? Math.round((((activeCap.spin * 180) / Math.PI) % 360 + 360) % 360) : 0;
+    hudCapstan.textContent = `${deg}°`;
+
+    const maxTension = Math.max(0, ...(st.barges || []).map((bg) => bg.chainTension || 0));
+    hudTension.textContent = `${Math.round(maxTension * 100)}%`;
+
+    const cur = st.current || { angle: 0 };
+    const curDeg = Math.round((cur.angle * 180) / Math.PI);
+    const arrow = curDeg > 20 ? "↘" : curDeg < -20 ? "↗" : "→";
+    hudCurrent.textContent = `${arrow} ${curDeg}°`;
+
     if (st.mode === STATES.PLAYING && st.level) {
       statusHint.textContent = st.level.hint;
     }
