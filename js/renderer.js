@@ -181,16 +181,55 @@
       for (const b of state.barges || []) {
         const cap = state.capstans.find((c) => c.id === b.capstanId);
 
-        // Anchor / pulling chain
+        // Anchor / pulling chain with dynamic slack, tension, visual links & attachment points
         if (cap) {
+          const bowX = b.x + Math.cos(b.angle) * (b.w / 2 - 2);
+          const bowY = b.y + Math.sin(b.angle) * (b.w / 2 - 2);
+          const tension = Math.max(0, Math.min(1, b.chainTension || 0));
+          const slack = (1 - tension) * 18;
+          const midX = (cap.x + bowX) / 2;
+          const midY = (cap.y + bowY) / 2 + slack;
+
           ctx.save();
-          ctx.strokeStyle = b.pulling ? "#d69e42" : "rgba(140, 155, 168, 0.45)";
-          ctx.lineWidth = b.pulling ? 2.5 : 1.5;
-          ctx.setLineDash(b.pulling ? [6, 3] : [4, 6]);
+          // Shadow under chain
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.25)";
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.moveTo(cap.x, cap.y);
-          ctx.lineTo(b.x, b.y);
+          ctx.moveTo(cap.x, cap.y + 3);
+          ctx.quadraticCurveTo(midX, midY + 4, bowX, bowY + 3);
           ctx.stroke();
+
+          // Individual chain links along quadratic curve
+          const dist = Math.hypot(bowX - cap.x, bowY - cap.y);
+          const linkCount = Math.max(5, Math.floor(dist / 10));
+          for (let i = 0; i <= linkCount; i++) {
+            const u = i / linkCount;
+            const iu = 1 - u;
+            const lx = iu * iu * cap.x + 2 * iu * u * midX + u * u * bowX;
+            const ly = iu * iu * cap.y + 2 * iu * u * midY + u * u * bowY;
+
+            // Tangent angle
+            const tx = 2 * iu * (midX - cap.x) + 2 * u * (bowX - midX);
+            const ty = 2 * iu * (midY - cap.y) + 2 * u * (bowY - midY);
+            const la = Math.atan2(ty, tx);
+
+            ctx.save();
+            ctx.translate(lx, ly);
+            ctx.rotate(la);
+            ctx.strokeStyle = tension > 0.55 ? "#e8b456" : tension > 0.15 ? "#c9923c" : "#80909e";
+            ctx.lineWidth = i % 2 === 0 ? 1.8 : 1.3;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 4.2, i % 2 === 0 ? 2.1 : 1.2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Attachment point shackles (capstan drum + barge bow cleat)
+          ctx.fillStyle = b.pulling ? "#f4c673" : "#78858f";
+          ctx.beginPath();
+          ctx.arc(cap.x, cap.y, 3.2, 0, Math.PI * 2);
+          ctx.arc(bowX, bowY, 3.2, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
 
