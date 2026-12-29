@@ -187,6 +187,16 @@
           ctx.lineWidth = 2;
           ctx.strokeRect(x + 5, y + 5, TILE - 10, TILE - 10);
         } else {
+          // Subtle danger zone halo around closed floodgate
+          ctx.save();
+          ctx.strokeStyle = "rgba(226, 83, 83, 0.28)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(g.cx, g.cy, TILE * 1.25, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
           ctx.fillStyle = COLORS.gateClosed;
           ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
           ctx.strokeStyle = "#d9895b";
@@ -319,6 +329,15 @@
       ctx.save();
       ctx.translate(p.x, p.y);
 
+      // Danger zone ring near closed floodgates
+      if (p.nearDanger) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 22 + Math.sin(t * 14) * 2, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(226, 83, 83, 0.65)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
       // Sneak ring
       if (p.sneaking) {
         ctx.beginPath();
@@ -332,10 +351,20 @@
 
       ctx.rotate(p.angle);
 
+      const swing = p.moving ? Math.sin(p.walkCycle) * 4.5 : 0;
+      const reach = p.interactTimer > 0 ? 7 + Math.sin((0.42 - p.interactTimer) * 28) * 3 : 0;
+
       // Shadow
       ctx.beginPath();
       ctx.arc(-2, 3, 12, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(0,0,0,0.4)";
+      ctx.fill();
+
+      // Animated arms / hands
+      ctx.fillStyle = "#c9d6e0";
+      ctx.beginPath();
+      ctx.arc(4 + reach + swing * 0.5, -10, 3.6, 0, Math.PI * 2);
+      ctx.arc(4 + reach - swing * 0.5, 10, 3.6, 0, Math.PI * 2);
       ctx.fill();
 
       // Cloak body
@@ -347,13 +376,13 @@
       ctx.strokeStyle = p.sneaking ? COLORS.playerSneak : COLORS.player;
       ctx.stroke();
 
-      // Visor / facing indicator
+      // Operator brass helmet / visor
       ctx.beginPath();
       ctx.moveTo(11, 0);
       ctx.lineTo(2, -5);
       ctx.lineTo(2, 5);
       ctx.closePath();
-      ctx.fillStyle = p.sneaking ? COLORS.playerSneak : COLORS.accentBright;
+      ctx.fillStyle = p.interactTimer > 0 ? "#3fc4b4" : (p.sneaking ? COLORS.playerSneak : COLORS.accentBright);
       ctx.fill();
 
       ctx.restore();

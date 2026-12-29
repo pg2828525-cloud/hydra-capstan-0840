@@ -22,7 +22,11 @@
         angle: 0,
         sneaking: false,
         moving: false,
-        stepTimer: 0
+        stepTimer: 0,
+        walkCycle: 0,
+        interactTimer: 0,
+        interactTarget: null,
+        nearDanger: false
       },
       sentries: [],
       capstans: [],

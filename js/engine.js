@@ -52,7 +52,11 @@
         angle: 0,
         sneaking: false,
         moving: false,
-        stepTimer: 0
+        stepTimer: 0,
+        walkCycle: 0,
+        interactTimer: 0,
+        interactTarget: null,
+        nearDanger: false
       };
       void spawn;
 
@@ -165,9 +169,43 @@
     _updatePlayer(dt) {
       const st = this.sm.state;
       const p = st.player;
+
+      // Cranking interaction animation lock
+      if (p.interactTimer > 0) {
+        p.interactTimer = Math.max(0, p.interactTimer - dt);
+        p.moving = false;
+        p.vx = 0;
+        p.vy = 0;
+        if (p.interactTarget) {
+          p.angle = Math.atan2(p.interactTarget.y - p.y, p.interactTarget.x - p.x);
+        }
+        return;
+      }
+
+      // Check proximity to dangerous closed floodgates
+      p.nearDanger = false;
+      let pushX = 0;
+      let pushY = 0;
+      const dangerRadius = TILE * 1.35;
+      for (const g of st.gates) {
+        if (g.open) continue;
+        const dx = p.x - g.cx;
+        const dy = p.y - g.cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < dangerRadius && dist > 0.001) {
+          p.nearDanger = true;
+          const strength = (1 - dist / dangerRadius) * 28;
+          pushX += (dx / dist) * strength;
+          pushY += (dy / dist) * strength;
+        }
+      }
+
       const move = this.input.getMoveVector();
       p.sneaking = this.input.isSneaking();
-      const speed = p.sneaking ? PLAYER.sneakSpeed : PLAYER.walkSpeed;
+      let speed = p.sneaking ? PLAYER.sneakSpeed : PLAYER.walkSpeed;
+      if (p.nearDanger) {
+        speed *= 0.62; // movement restriction near dangerous floodgate
+      }
 
       p.vx = move.x * speed;
       p.vy = move.y * speed;
@@ -175,7 +213,8 @@
 
       if (p.moving) {
         p.angle = Math.atan2(move.y, move.x);
-        this._moveWithCollision(p, p.vx * dt, p.vy * dt, PLAYER.radius);
+        p.walkCycle += dt * (p.sneaking ? 7 : 12);
+        this._moveWithCollision(p, (p.vx + pushX) * dt, (p.vy + pushY) * dt, PLAYER.radius);
 
         p.stepTimer -= dt;
         if (p.stepTimer <= 0) {
@@ -183,6 +222,8 @@
           this.audio.playStep(p.sneaking);
           this._spawnParticle(p.x, p.y, "rgba(180,210,230,0.35)", p.sneaking ? 2 : 3, 0.35);
         }
+      } else if (pushX !== 0 || pushY !== 0) {
+        this._moveWithCollision(p, pushX * dt, pushY * dt, PLAYER.radius);
       }
     }
 
@@ -202,14 +243,20 @@
         }
       }
 
-      if (nearest) {
+      if (nearest && p.interactTimer <= 0) {
         st.floatingHint = "[E] CRANK CAPSTAN";
         if (this.input.consume("KeyE") || this.input.consume("Space")) {
           nearest.turned = true;
           nearest.targetSpin = Math.PI * 1.5;
+          p.interactTimer = 0.42;
+          p.interactTarget = nearest;
           st.valvesTurned += 1;
           st.shake = 0.45;
           this.audio.playCrank();
+
+          for (let i = 0; i < 6; i++) {
+            this._spawnParticle(nearest.x, nearest.y, "#f4c673", 2.5, 0.4);
+          }
 
           for (const gid of nearest.gateIds) {
             const gate = st.gates.find((g) => g.id === gid);
