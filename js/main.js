@@ -61,7 +61,7 @@
 
   const renderer = new window.HCRenderer(canvas);
   const input = window.HCInput;
-  input.attach();
+  input.attach(canvas);
 
   const engine = new window.HCGameEngine({
     stateManager,

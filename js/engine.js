@@ -284,47 +284,60 @@
         }
       }
 
-      const holdingCrank = this.input.isDown("KeyE") || this.input.isDown("Space");
+      // Allow mouse click on any capstan to select & operate it remotely
+      let mouseCapstan = null;
+      if (this.input.mouse.down || this.input.mouse.clicked) {
+        for (const c of st.capstans) {
+          if (c.turned) continue;
+          if (Math.hypot(c.x - this.input.mouse.x, c.y - this.input.mouse.y) <= 32) {
+            mouseCapstan = c;
+            break;
+          }
+        }
+      }
 
-      if (nearest && p.interactTimer <= 0) {
-        const pct = Math.round(nearest.spool * 100);
+      const activeCapstan = mouseCapstan || nearest;
+      const holdingCrank = this.input.isDown("KeyE") || this.input.isDown("Space") || Boolean(mouseCapstan);
+
+      if (activeCapstan && p.interactTimer <= 0) {
+        const pct = Math.round(activeCapstan.spool * 100);
         st.floatingHint =
-          nearest.lockedNotch > 0
-            ? `[HOLD E] RATCHET ${nearest.lockedNotch}/${nearest.totalNotches} (${pct}%)`
-            : "[HOLD E] CRANK CAPSTAN";
+          activeCapstan.lockedNotch > 0
+            ? `[HOLD E / SPACE / CLICK] RATCHET ${activeCapstan.lockedNotch}/${activeCapstan.totalNotches} (${pct}%)`
+            : "[HOLD E / SPACE / CLICK] CRANK CAPSTAN";
 
         if (holdingCrank || this.input.consume("KeyE") || this.input.consume("Space")) {
-          nearest.cranking = true;
-          nearest.spool = Math.min(1, nearest.spool + dt * 1.15);
-          p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+          activeCapstan.cranking = true;
+          activeCapstan.spool = Math.min(1, activeCapstan.spool + dt * 1.15);
+          p.angle = Math.atan2(activeCapstan.y - p.y, activeCapstan.x - p.x);
 
           // Advance in controlled ratchet increments & lock each tooth
-          const nextNotch = Math.floor(nearest.spool * nearest.totalNotches);
-          if (nextNotch > nearest.lockedNotch) {
-            nearest.lockedNotch = nextNotch;
-            nearest.targetSpin = (nearest.lockedNotch / nearest.totalNotches) * Math.PI * 2;
-            nearest.lockFlash = 1;
+          const nextNotch = Math.floor(activeCapstan.spool * activeCapstan.totalNotches);
+          if (nextNotch > activeCapstan.lockedNotch) {
+            activeCapstan.lockedNotch = nextNotch;
+            activeCapstan.targetSpin = (activeCapstan.lockedNotch / activeCapstan.totalNotches) * Math.PI * 2;
+            activeCapstan.lockFlash = 1;
             st.shake = Math.max(st.shake, 0.14);
-            this.audio.playRatchetClick(nearest.lockedNotch);
+            this.audio.playRatchetClick(activeCapstan.lockedNotch);
             for (let i = 0; i < 4; i++) {
-              this._spawnParticle(nearest.x, nearest.y, "#f4c673", 2, 0.25);
+              this._spawnParticle(activeCapstan.x, activeCapstan.y, "#f4c673", 2, 0.25);
             }
           }
 
-          if (nearest.spool >= 1) {
-            nearest.turned = true;
-            nearest.cranking = false;
+          if (activeCapstan.spool >= 1) {
+            activeCapstan.turned = true;
+            activeCapstan.cranking = false;
             p.interactTimer = 0.22;
-            p.interactTarget = nearest;
+            p.interactTarget = activeCapstan;
             st.valvesTurned += 1;
             st.shake = 0.45;
             this.audio.playCrank();
 
             for (let i = 0; i < 8; i++) {
-              this._spawnParticle(nearest.x, nearest.y, "#3fc4b4", 2.5, 0.45);
+              this._spawnParticle(activeCapstan.x, activeCapstan.y, "#3fc4b4", 2.5, 0.45);
             }
 
-            for (const gid of nearest.gateIds) {
+            for (const gid of activeCapstan.gateIds) {
               const gate = st.gates.find((g) => g.id === gid);
               if (gate) {
                 gate.open = true;
